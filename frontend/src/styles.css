@@ -1,0 +1,42 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #23332d;
+  background: #f5f6f4;
+  font-synthesis: none;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 0; }
+main { max-width: 68rem; margin: auto; padding: 1rem; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 1.5rem; }
+h2 { font-size: 1.125rem; margin: 0 0 1rem; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+p { margin: 0 0 .75rem; }
+button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #276caa; outline-offset: 3px; }
+button { border: 1px solid #9ca9a2; border-radius: .4rem; background: white; padding: .65rem 1rem; }
+button:active { background: #edf1ed; }
+.groups { display: grid; gap: 1rem; }
+.group, .details { min-width: 0; padding: 1rem; background: white; border: 1px solid #d4dcd5; border-radius: .5rem; }
+.count { margin-left: .35rem; font-size: .9rem; color: #59675f; font-weight: 400; }
+.room-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .65rem; }
+.room-list li { min-width: 0; }
+.room-button { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .75rem; border-left-width: 4px; }
+.room-number { font-size: 1.35rem; font-weight: 650; }
+.occupied { border-color: #68899a; }
+.dirty { border-color: #a57937; }
+.ready { border-color: #548366; }
+.room-button[aria-pressed="true"] { outline: 2px solid #23332d; outline-offset: 1px; background: #f0f3f0; }
+.details { margin-bottom: 1.5rem; scroll-margin-top: 1rem; }
+.back { margin-bottom: 1rem; }
+.status-label { display: inline-block; border-left-width: 4px; border-left-style: solid; padding-left: .6rem; }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-list li { padding: .75rem 0; border-top: 1px solid #e0e5e0; }
+.task-description { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: .25rem; }
+.muted { color: #536259; }
+.notice { padding: 1rem; background: white; border: 1px solid #d4dcd5; border-radius: .5rem; }
+.error { border-color: #b96e64; color: #82342b; }
+@media (min-width: 48rem) {
+  main { padding: 2rem; }
+  .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+}

@@ -1,6 +1,7 @@
 # Phase 1: room and task API
 
-Only Phase 1 is implemented. The frontend is intentionally empty.
+The Phase 1 API is unchanged. Phase 2 adds a read-only mobile board in
+`../frontend`; see `../frontend/README.md` for its setup and verification.
 
 ## Prerequisites and setup
 
