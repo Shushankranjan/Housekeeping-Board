@@ -1,4 +1,4 @@
-> Current status: Phase 5 **Awaiting verification**. See [PHASE5.md](../PHASE5.md) for current commands and acceptance steps; [PHASE4.md](../PHASE4.md) records actual Phase 4 results and deferred manual evidence. The material below is historical.
+> Current status: Phase 5.5 **Awaiting verification**. See [PHASE5.5.md](../PHASE5.5.md) for the redesign, commands and acceptance checklist. Phase 6 is paused; existing Phase 6 work is preserved. Earlier reports below are historical.
 
 # Mobile board and room details
 

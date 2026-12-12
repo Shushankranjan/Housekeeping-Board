@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useEffect, useState } from 'react';
 import { getReviewRequests, type ReviewRequest } from './api';
 
@@ -19,17 +20,19 @@ export default function StaffReview() {
   }, [attempt]);
 
   return <section className="staff-review notice" aria-label="Guest requests for review">
-    {error ? <div role="alert"><p>Could not load requests for review.</p>
+    {error ? <div role="alert" className="review-error"><p>Could not load requests for review.</p>
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry review requests</button>
-    </div> : items ? items.length === 0 ? <p>No guest requests for review.</p> :
+    </div> : items ? items.length === 0 ? <p className="review-empty with-icon"><Icon name="check" />No guest requests for review.</p> :
       <details>
-        <summary>Guest requests for review ({items.length})</summary>
+        <summary><Icon name="message" />Guest requests for review ({items.length})<Icon name="chevron" /></summary>
+        <div className="review-content">
         <p className="muted">Original messages awaiting staff review. These are separate from confirmed tasks and notes.</p>
-        <ul className="task-list">{items.map((item) => <li key={item.id}>
+        <ul className="task-list review-list">{items.map((item) => <li key={item.id}>
           <h3>Room {item.room_number}</h3>
-          <p className="muted">{item.status === 'processing' ? 'Processing not confirmed' : 'Needs review'}</p>
+          <p className="review-status">{item.status === 'processing' ? 'Processing not confirmed' : 'Needs review'}</p>
           <p className="task-description">{item.message}</p>
         </li>)}</ul>
-      </details> : <p>Loading requests for review…</p>}
+        </div>
+      </details> : <p className="loading-text">Loading requests for review…</p>}
   </section>;
 }

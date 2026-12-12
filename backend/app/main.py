@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
+import os
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -36,6 +38,17 @@ def create_app(engine=None):
                 app.state.engine.dispose()
 
     app = FastAPI(title="Housekeeping API", lifespan=lifespan)
+    frontend_origin = os.environ.get("FRONTEND_ORIGIN", "").strip().rstrip("/")
+    if frontend_origin:
+        if frontend_origin == "*":
+            raise ValueError("FRONTEND_ORIGIN must be an exact frontend origin.")
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=[frontend_origin],
+            allow_methods=["GET", "POST", "PUT"],
+            allow_headers=["Content-Type"],
+            allow_credentials=False,
+        )
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(request: Request, exc: SQLAlchemyError):

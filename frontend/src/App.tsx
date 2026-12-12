@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import StaffReview from './StaffReview';
 import GuestRequest from './GuestRequest';
 import RoomNotes from './RoomNotes';
@@ -16,7 +17,7 @@ type LoadState<T> =
 
 function LoadError({ message, retry }: { message: string; retry: () => void }) {
   return <div role="alert" className="notice error">
-    <p>{message}</p>
+    <p className="with-icon"><Icon name="alert" />{message}</p>
     <button type="button" onClick={retry}>Retry</button>
   </div>;
 }
@@ -37,7 +38,7 @@ function CleanerPicker({ cleaner, saving, assign }: {
     return () => { active = false; controller.abort(); };
   }, [attempt]);
   return <div className="cleaner-picker">
-    {state.status === 'loading' && <p>Loading cleaners…</p>}
+    {state.status === 'loading' && <p className="loading-text">Loading cleaners…</p>}
     {state.status === 'error' && <LoadError message="Could not load cleaners."
       retry={() => setAttempt((value) => value + 1)} />}
     {state.status === 'loaded' && <label>Cleaner
@@ -108,25 +109,25 @@ function RoomDetails({ number, close, changed }: {
     return () => { active = false; controller.abort(); };
   }, [number, attempt]);
 
-  return <section className="details" aria-labelledby="detail-heading">
-    <button type="button" className="back" onClick={close}>Back to board</button>
-    <h2 id="detail-heading" ref={heading} tabIndex={-1}>Room {number}</h2>
-    {state.status === 'loading' && <p role="status">Loading room {number}…</p>}
+  return <section className="details room-details" aria-labelledby="detail-heading">
+    <button type="button" className="back button-quiet" onClick={close}><Icon name="arrow-left" />Back to board</button>
+    <h2 className="detail-title" id="detail-heading" ref={heading} tabIndex={-1}>Room {number}</h2>
+    {state.status === 'loading' && <p role="status" className="loading-text">Loading room {number}…</p>}
     {state.status === 'error' && <LoadError
       message={'Could not load room ' + number + ' and its tasks.'}
       retry={() => setAttempt((value) => value + 1)}
     />}
     {state.status === 'loaded' && <>
-      <p className={'status-label ' + state.data.room.status}>{labels[state.data.room.status]}</p>
+      <p className={'status-label ' + state.data.room.status}><span className="status-dot" aria-hidden="true" />{labels[state.data.room.status]}</p>
       <div className="room-actions" aria-busy={saving}>
-        {state.data.room.status === 'occupied' && <button type="button"
-          disabled={saving || actionError !== null} onClick={() => void save('checkout')}>Check out guest</button>}
+        {state.data.room.status === 'occupied' && <button type="button" className="button-primary"
+          disabled={saving || actionError !== null} onClick={() => void save('checkout')}><Icon name="arrow-right" />Check out guest</button>}
         {state.data.room.status === 'dirty' && <>
           <CleanerPicker saving={saving || actionError !== null}
             cleaner={state.data.tasks.find((task) => task.kind === 'cleaning' && task.status === 'pending')?.cleaner ?? null}
             assign={(name) => void save('cleaner', name)} />
-          <button type="button" disabled={saving || actionError !== null}
-            onClick={() => void save('clean')}>Mark room cleaned</button>
+          <button type="button" className="button-primary" disabled={saving || actionError !== null}
+            onClick={() => void save('clean')}><Icon name="check" />Mark room cleaned</button>
         </>}
         {saving && <p role="status">Saving…</p>}
         {actionError && <div role="alert" className="notice error">
@@ -135,13 +136,15 @@ function RoomDetails({ number, close, changed }: {
         </div>}
       </div>
       <RoomNotes number={number} />
-      <h3>Tasks</h3>
-      {state.data.tasks.length === 0 ? <p className="muted">No tasks for this room.</p> :
+      <section className="detail-section" aria-label="Room tasks">
+      <h3 className="with-icon"><Icon name="check" />Tasks</h3>
+      {state.data.tasks.length === 0 ? <p className="empty-state">No tasks for this room.</p> :
         <ul className="task-list">{state.data.tasks.map((task) => <li key={task.id}>
           <p className="task-description">{task.description}</p>
-          <span className="muted">{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
+          <span className={'task-status ' + task.status}>{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
           {task.kind === 'cleaning' && <p className="muted">Cleaner: {task.cleaner ?? 'Unassigned'}</p>}
         </li>)}</ul>}
+      </section>
     </>}
   </section>;
 }
@@ -178,11 +181,20 @@ function StaffBoard() {
     setSelected(null);
   }
 
-  return <main>
-    <header><h1>Housekeeping board</h1><a href="/guest">Guest request</a></header>
+  return <main className="staff-shell">
+    <header className="page-header">
+      <div className="page-identity"><span className="app-mark"><Icon name="rooms" /></span>
+        <div><p className="eyebrow">Hotel operations</p><h1>Housekeeping board</h1></div>
+      </div>
+      <a className="button-link" href="/guest"><Icon name="message" />Guest request<Icon name="arrow-right" /></a>
+    </header>
     <StaffReview />
-    {selected !== null && <RoomDetails key={selected} number={selected} close={closeDetails} changed={updateRoom} />}
-    <section aria-label="Room board">
+    <div className="board-layout">
+      <div className={'detail-slot' + (selected === null ? ' is-empty' : '')}>
+        {selected !== null ? <RoomDetails key={selected} number={selected} close={closeDetails} changed={updateRoom} />
+          : <div className="detail-placeholder"><Icon name="rooms" /><p>Select a room</p><span>View its status, cleaning actions, tasks and notes.</span></div>}
+      </div>
+    <section className="board" aria-label="Room board">
       {board.status === 'loading' && <p role="status" className="notice">Loading rooms…</p>}
       {board.status === 'error' && <LoadError message="Could not load rooms. Please retry."
         retry={() => setAttempt((value) => value + 1)} />}
@@ -191,9 +203,9 @@ function StaffBoard() {
         <div className="groups">{statuses.map((status) => {
           const rooms = board.data.filter((room) => room.status === status)
             .sort((a, b) => a.number - b.number);
-          return <section key={status} className="group" aria-labelledby={'group-' + status}>
-            <h2 id={'group-' + status}>{labels[status]} <span className="count">{rooms.length}</span></h2>
-            {rooms.length === 0 ? <p className="muted">No {status} rooms.</p> :
+          return <section key={status} className={'group group-' + status} aria-labelledby={'group-' + status}>
+            <h2 id={'group-' + status}><span className="status-dot" aria-hidden="true" />{labels[status]} <span className="count">{rooms.length}</span></h2>
+            {rooms.length === 0 ? <p className="empty-state">No {status} rooms.</p> :
               <ul className="room-list">{rooms.map((room) => <li key={room.number}>
                 <button type="button" className={'room-button ' + status}
                   ref={(button) => {
@@ -204,12 +216,13 @@ function StaffBoard() {
                   aria-pressed={selected === room.number}
                   onClick={() => setSelected(room.number)}>
                   <span className="room-number">{room.number}</span>
-                  <span>{labels[status]}</span>
+                  <span className="card-status"><span className="status-dot" aria-hidden="true" />{labels[status]}</span>
                 </button>
               </li>)}</ul>}
           </section>;
         })}</div>
       </>}
     </section>
+    </div>
   </main>;
 }

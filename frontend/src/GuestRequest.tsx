@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useRef, useState, type FormEvent } from 'react';
 import { submitGuestRequest } from './api';
 
@@ -5,7 +6,7 @@ export default function GuestRequest() {
   const [room, setRoom] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ room_number: number; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
 
@@ -21,7 +22,7 @@ export default function GuestRequest() {
     setSaving(true);
     try {
       const result = await submitGuestRequest(Number(room), message);
-      setReceipt('Room ' + result.room_number + ': ' + result.message);
+      setReceipt({ room_number: result.room_number, message: result.message });
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not send your request.');
     } finally {
@@ -30,17 +31,24 @@ export default function GuestRequest() {
     }
   }
 
-  return <main>
-    <h1>Guest request</h1>
-    {receipt ? <p role="status" className="notice">{receipt}</p> :
-      <form className="guest-form details" onSubmit={(event) => void submit(event)} aria-busy={saving}>
-        <label>Room number<input inputMode="numeric" required value={room} disabled={saving}
+  return <main className="guest-shell">
+    <header className="guest-header"><span className="app-mark"><Icon name="message" /></span>
+      <h1>Guest request</h1><p>Let us know what you need for your room.</p>
+    </header>
+    {receipt ? <section className="guest-confirmation" aria-label="Request confirmation">
+      <span className="confirmation-mark"><Icon name="check" /></span>
+      <h2>Request received</h2>
+      <p role="status" className="receipt">Room {receipt.room_number}: <span className="receipt-message">{receipt.message}</span></p>
+    </section> :
+      <form className="guest-form" onSubmit={(event) => void submit(event)} aria-busy={saving}>
+        <label>Room number<input inputMode="numeric" aria-describedby="selected-room" required value={room} disabled={saving}
           onChange={(event) => setRoom(event.target.value)} /></label>
-        <p>Selected room: {room || 'None'}</p>
-        <label>Your request<textarea required rows={5} value={message} disabled={saving}
+        <p id="selected-room" className="selected-room"><Icon name="rooms" />Selected room: {room || 'None'}</p>
+        <label>Your request<textarea aria-describedby="request-hint" required rows={5} value={message} disabled={saving}
           onChange={(event) => setMessage(event.target.value)} /></label>
-        <button type="submit" disabled={saving}>{saving ? 'Sending…' : 'Send request'}</button>
-        {error && <p role="alert" className="notice error">{error}</p>}
+        <p id="request-hint" className="field-hint">Describe your request, including any timing or quantity you need.</p>
+        <button type="submit" className="button-primary" disabled={saving}><Icon name={saving ? 'clock' : 'arrow-right'} />{saving ? 'Sending…' : 'Send request'}</button>
+        {error && <p role="alert" className="notice error with-icon"><Icon name="alert" />{error}</p>}
       </form>}
   </main>;
 }

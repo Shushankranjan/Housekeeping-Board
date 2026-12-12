@@ -1,3 +1,6 @@
+// Public build-time URL only; secrets must never use the VITE_ prefix.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
 export type RoomStatus = 'occupied' | 'dirty' | 'ready';
 export type Room = { number: number; status: RoomStatus };
 export type Task = {
@@ -10,7 +13,7 @@ export type Task = {
 };
 
 async function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch('/api' + path, { signal });
+  const response = await fetch(API_BASE_URL + path, { signal });
   if (!response.ok) {
     // Keep server internals and proxy error pages out of the interface.
     throw new Error('Request failed');
@@ -29,7 +32,7 @@ export function getCleaners(signal: AbortSignal) {
 export async function saveRoomAction(number: number, action: 'checkout' | 'clean' | 'cleaner', cleaner?: string) {
   let response: Response;
   try {
-    response = await fetch('/api/rooms/' + number + '/' + action, {
+    response = await fetch(API_BASE_URL + '/rooms/' + number + '/' + action, {
       method: action === 'cleaner' ? 'PUT' : 'POST',
       ...(action === 'cleaner' ? {
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cleaner }),
@@ -68,7 +71,7 @@ export async function submitGuestRequest(room_number: number, message: string): 
 }> {
   let response: Response;
   try {
-    response = await fetch('/api/guest-requests', {
+    response = await fetch(API_BASE_URL + '/guest-requests', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ room_number, message }),
     });

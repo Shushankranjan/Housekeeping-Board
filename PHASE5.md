@@ -2,10 +2,23 @@
 
 ## 1. Requested phase and status
 
-Phase 5: **Awaiting verification**. Implementation and test authoring are complete;
-all new automated, build and manual checks are **NOT RUN — developer executes commands**.
-No terminal commands were executed by the agent. Phase 6 and optional goals have not begun.
-Phase 4 actual results and remaining manual evidence are recorded in PHASE4.md.
+Phase 5: **Awaiting verification** of unreported final manual checks only.
+Developer-reported results on 2026-12-13: **70/70 backend tests passed**, **33/33
+frontend tests passed**, and **production build successful**. No terminal commands
+were executed by the agent. These results include the Phase 1–4 automated regressions.
+
+Manual PASS, as reported: staff review indicator/count, expandable original messages,
+correct room association, ambiguous requests, mixed intent without partial tasks,
+original message preservation, persistence after backend restart, keyboard
+accessibility, review-section mobile responsiveness, error handling/retry, and cleaner
+assignment/cleaning workflow. The device and exact viewport matrix were not reported;
+physical-phone checks are not inferred from mobile responsiveness.
+
+The native cleaner dropdown displays outside Chrome DevTools' simulated mobile
+viewport, while functionality works. Leave it unchanged as requested and revisit on
+physical devices during final Phase 6 UI verification. Unreported manual checks from
+PHASE4.md remain unverified. Phase 6 is explicitly authorized by the developer if no
+blocking requirement remains; optional phases A/B are not authorized.
 
 ## 2. Features implemented
 
@@ -73,7 +86,7 @@ python -m pytest -q
 ~~~
 
 Expected: **70 passed** (60 baseline plus 10 new cases), with no skipped/failed cases.
-Actual: **NOT RUN**. All database cases use the existing isolation fixture: it refuses
+Actual: **PASS — developer reported 70/70**. All database cases use the existing isolation fixture: it refuses
 DDL/cleanup if URLs are missing, database names match, either connection fails, or
 actual database isolation cannot be confirmed. Only random schemas in the dedicated
 test database are created/dropped. Never point POSTGRES_TEST_URL at application data.
@@ -88,7 +101,7 @@ npm run build
 ~~~
 
 Expected: **33 passed** (28 baseline plus 5 new cases), successful TypeScript/Vite
-build. Actual: **NOT RUN**. jsdom verifies behaviour/text, not physical layout or
+build. Actual: **PASS — developer reported 33/33 and successful build**. jsdom verifies behaviour/text, not physical layout or
 native popup positioning.
 
 Check listeners before starting or restarting this project's services:
@@ -130,23 +143,28 @@ record the physical-device check as NOT RUN with its reason.
 
 | Check | Coverage and expected result | Actual |
 | --- | --- | --- |
-| 5.1 | Controlled unclear output plus real ambiguous request: full original/room discoverable, no guessed task/note | NOT RUN — tests/manual pending |
-| 5.2 | Timeout and HTTP failures retain original through independent app restarts and repeated reads | NOT RUN — tests/manual pending |
-| 5.3 | Unreadable/invalid output creates no item; API retains full message/room through restarts | NOT RUN — controlled automated checks pending |
-| 5.extra1 | Mixed certainty retains entire message with no partial task | NOT RUN — automated/manual pending |
-| 5.extra2 | Exception after committed original; API sees processing during call and after restart | NOT RUN — controlled automated check pending |
-| Item-write rollback | Task/note write failure leaves original processing, zero partial items and visible original | NOT RUN — automated pending |
-| Read contract | Empty list, stable ordering, processed exclusion, exact text, repeated reads without writes/model calls | NOT RUN — automated pending |
-| Review DB/read failures | Safe 503 distinct from empty; UI error retry leaves rooms usable | NOT RUN — automated/manual pending |
-| Review UI | Count opens full room/text, plain text including script syntax, separation, refresh discovery, guest-page isolation | NOT RUN — automated/manual pending |
-| Phases 1–4 regressions | All 60 previous backend and 28 frontend cases still pass | NOT RUN after Phase 5 — full suites pending |
-| Build | TypeScript and Vite production build succeed | NOT RUN after Phase 5 |
-| Core mobile/manual regression | Phase 1–5 workflow, persistence, error recovery, accessible narrow layout | NOT RUN after Phase 5 |
+| 5.1 | Unclear request exposes full original/room, no guessed item | PASS — controlled automated case in 70/70; reported manual ambiguous-request handling |
+| 5.2 | Timeout/HTTP failure retains original after restart | PASS — controlled automated cases in 70/70; manual persistence reported, individual manual provider-failure injections NOT RUN — not specifically reported |
+| 5.3 | Unreadable/invalid output retains message without fabricated items | PASS — controlled automated cases in 70/70; manual malformed real-provider output NOT RUN — not reported |
+| 5.extra1 | Entire mixed-certainty message retained, zero partial tasks | PASS — automated case and reported manual mixed-intent check |
+| 5.extra2 | Saved processing original discoverable during call and after interruption/restart | PASS — controlled automated case in 70/70; physical process termination NOT RUN — not reported |
+| Item-write rollback | Retained original, zero partial items | PASS — controlled automated case in 70/70 |
+| Read contract | Empty list, ordering, processed exclusion, exact text, no writes/model calls | PASS — automated case in 70/70 |
+| Review DB/read failures | Safe 503; review error/retry leaves board usable | PASS — automated cases; error handling/retry manually reported |
+| Review UI | Indicator/count, full originals, room association, plain text, separation | PASS — automated cases in 33/33 and expressly reported manual checks; no additional manual script-input check inferred |
+| Phases 1–4 automated regressions | Earlier cases still pass | PASS — full 70/70 backend and 33/33 frontend reported |
+| Build | TypeScript/Vite production build succeeds | PASS — developer reported |
+| Core manual regression | Cleaner assignment and cleaning still work | PASS for reported workflow; other unreported manual subchecks remain NOT RUN |
+| Physical phone / full width matrix | Review/staff/guest flows usable on actual device | NOT RUN — device and per-width results not supplied |
+| Credential/network inspection, next-day note observation | No exposed key/direct Gemini call; note inactive next day | NOT RUN — not reported; carry into Phase 6 final checks |
 
-Phase 5 observed passes: none. Reported Phase 4 baseline: 60 backend, 28 frontend,
-build and stated manual checks passed. Phase 5 failures: none observed; execution
-pending. All new checks are NOT RUN; a collection error must be reported as a failed run.
-Expected counts are source-derived, not collected or executed results.
+Observed by the agent: code inspection only. Developer-reported passes: 70 backend,
+33 frontend, build, and the explicit manual checks above. Failures: none reported.
+Unreported checks remain NOT RUN; controlled provider tests do not prove a real
+provider failure was induced manually. Phase 5 implementation cross-check found no
+blocking gap: all PRD requirements are represented in code and automated coverage.
+The remaining evidence does not prevent the explicitly requested Phase 6 work;
+it does prevent claiming every final manual check has passed.
 
 ## 8. Manual acceptance steps
 
@@ -216,7 +234,7 @@ background retries, polling, auth, optional goal or deployment added. Existing
 synchronous processing and semantics remain unchanged. Full pending messages are
 returned without truncation or pagination, suitable for the scoped demo.
 
-No intended PRD deviations or known blocking requirements found by inspection.
-Runtime/build/layout verification remains pending. Do not mark Phase 5 Verified until
-all applicable acceptance/regression and required manual checks pass. Stop here;
-await developer results and approval before any later phase.
+No intended PRD deviations or blocking implementation requirements found in the
+Phase 5 PRD cross-check. Reported verification is recorded above; unreported final
+manual checks remain pending. Phase 6 is now explicitly authorized and tracked in
+PHASE6.md. No optional phase is authorized. The deferred cleaner popup is unchanged.
