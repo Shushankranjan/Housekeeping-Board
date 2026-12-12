@@ -36,7 +36,8 @@ beforeEach(() => {
     const room = rooms.find((item) => path === '/api/rooms/' + item.number);
     return room ? response(room) : response({ detail: 'Not found' }, 404);
   });
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) =>
+    input === '/api/guest-requests/review' ? Promise.resolve(response([])) : fetchMock(input, options));
 });
 
 // Controlled responses for UI tests; backend tests exercise real PostgreSQL.

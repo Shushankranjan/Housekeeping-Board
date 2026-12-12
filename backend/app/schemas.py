@@ -97,3 +97,11 @@ class RoomNotesResponse(BaseModel):
     local_date: date
     timezone: str
     notes: list[NoteResponse]
+
+
+class ReviewRequestResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    room_number: int
+    message: str
+    status: Literal["review", "processing"]

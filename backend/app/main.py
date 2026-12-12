@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .database import application_engine, initialize_database
 from .models import GuestRequest, Note, Room, Task
 from . import guest_requests
-from .schemas import GuestRequestCreate, GuestReceipt, NoteResponse, RoomNotesResponse
+from .schemas import GuestRequestCreate, GuestReceipt, NoteResponse, RoomNotesResponse, ReviewRequestResponse
 from .schemas import CLEANERS, CleanerAssignment, RoomResponse, TaskCreate, TaskResponse
 
 logger = logging.getLogger(__name__)
@@ -157,6 +157,13 @@ def create_app(engine=None):
             # can discover it; never claim the saved original was lost or retry it.
             logger.error("Guest items could not be saved; original retained")
         return receipt
+
+    @app.get("/guest-requests/review", response_model=list[ReviewRequestResponse])
+    def review_requests(session: Session = Depends(get_session)):
+        # Include saved originals even if processing was interrupted. Never call Gemini here.
+        return session.scalars(select(GuestRequest).where(
+            GuestRequest.status.in_(("review", "processing")),
+        ).order_by(GuestRequest.id)).all()
 
     @app.get("/rooms/{number}/notes", response_model=RoomNotesResponse)
     def room_notes(number: int, session: Session = Depends(get_session)):

@@ -7,7 +7,8 @@ let fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   window.history.replaceState({}, '', '/guest');
   fetchMock = vi.fn<typeof fetch>();
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) =>
+    input === '/api/guest-requests/review' ? Promise.resolve(response([])) : fetchMock(input, options));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState({}, '', '/'); });
 

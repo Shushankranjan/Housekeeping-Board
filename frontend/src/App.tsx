@@ -1,3 +1,4 @@
+import StaffReview from './StaffReview';
 import GuestRequest from './GuestRequest';
 import RoomNotes from './RoomNotes';
 import { useEffect, useRef, useState } from 'react';
@@ -179,6 +180,7 @@ function StaffBoard() {
 
   return <main>
     <header><h1>Housekeeping board</h1><a href="/guest">Guest request</a></header>
+    <StaffReview />
     {selected !== null && <RoomDetails key={selected} number={selected} close={closeDetails} changed={updateRoom} />}
     <section aria-label="Room board">
       {board.status === 'loading' && <p role="status" className="notice">Loading rooms…</p>}

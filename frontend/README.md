@@ -1,4 +1,4 @@
-> Current status: Phase 3 **Completed and Verified** (developer: backend 40/40, frontend 21/21, build and all manual checks passed). Phase 4 **Awaiting verification**. See [PHASE4.md](../PHASE4.md) for current setup, commands, test expectations and limitations. The instructions below describe earlier phases.
+> Current status: Phase 5 **Awaiting verification**. See [PHASE5.md](../PHASE5.md) for current commands and acceptance steps; [PHASE4.md](../PHASE4.md) records actual Phase 4 results and deferred manual evidence. The material below is historical.
 
 # Mobile board and room details
 

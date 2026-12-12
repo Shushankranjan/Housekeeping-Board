@@ -84,3 +84,11 @@ export async function submitGuestRequest(room_number: number, message: string): 
     throw new Error('Could not confirm receipt. Your message may have been received; avoid sending it again immediately.');
   }
 }
+
+export type ReviewRequest = {
+  id: number; room_number: number; message: string; status: 'review' | 'processing';
+};
+
+export function getReviewRequests(signal: AbortSignal) {
+  return get<ReviewRequest[]>('/guest-requests/review', signal);
+}
