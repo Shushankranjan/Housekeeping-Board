@@ -29,3 +29,14 @@ class TaskResponse(BaseModel):
     room_number: int
     description: str
     status: Literal["pending", "completed"]
+    kind: Literal["request", "cleaning"]
+    cleaner: str | None
+
+
+CleanerName = Literal["Asha", "Ben", "Cara"]
+CLEANERS: tuple[CleanerName, ...] = ("Asha", "Ben", "Cara")
+
+
+class CleanerAssignment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cleaner: CleanerName

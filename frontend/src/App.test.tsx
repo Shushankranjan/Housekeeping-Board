@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import type { Room, Task } from './api';
 
 const rooms = [
   { number: 108, status: 'ready' },
@@ -30,10 +31,188 @@ beforeEach(() => {
     const path = String(input);
     if (path === '/api/rooms') return response(rooms);
     if (path === '/api/tasks') return response(tasks);
+    if (path === '/api/cleaners') return response(['Asha', 'Ben', 'Cara']);
     const room = rooms.find((item) => path === '/api/rooms/' + item.number);
     return room ? response(room) : response({ detail: 'Not found' }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
+});
+
+// Controlled responses for UI tests; backend tests exercise real PostgreSQL.
+function workflow() {
+  const savedRooms: Room[] = [
+    { number: 101, status: 'occupied' }, { number: 105, status: 'dirty' },
+    { number: 103, status: 'occupied' },
+  ];
+  const savedTasks: Task[] = [{ id: 1, room_number: 101, description: 'Bring towels',
+    status: 'pending', kind: 'request', cleaner: null }];
+  fetchMock.mockImplementation(async (input, options) => {
+    const path = String(input);
+    if (path === '/api/rooms') return response(savedRooms);
+    if (path === '/api/tasks') return response(savedTasks);
+    if (path === '/api/cleaners') return response(['Asha', 'Ben', 'Cara']);
+    const number = Number(path.split('/')[3]);
+    const room = savedRooms.find((item) => item.number === number)!;
+    if (!options?.method) return response(room);
+    let task = savedTasks.find((item) => item.room_number === number && item.kind === 'cleaning');
+    if (!task) {
+      task = { id: savedTasks.length + 1, room_number: number, description: 'Clean room',
+        status: 'pending', kind: 'cleaning', cleaner: null };
+      savedTasks.push(task);
+    }
+    if (path.endsWith('/checkout')) room.status = 'dirty';
+    if (path.endsWith('/cleaner')) task.cleaner = JSON.parse(String(options.body)).cleaner;
+    if (path.endsWith('/clean')) { task.status = 'completed'; room.status = 'ready'; }
+    return response(room);
+  });
+  return { savedRooms, savedTasks };
+}
+
+describe('Phase 3 staff actions', () => {
+  it('3.1–3.3: refreshes groups, saves assignment on the cleaning task and preserves requests', async () => {
+    const data = workflow();
+    render(<App />);
+    const detail = await openRoom(101);
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Check out guest' }));
+    await screen.findByRole('button', { name: 'Room 101, Dirty' });
+    const picker = await within(detail).findByRole('combobox', { name: 'Cleaner' });
+    fireEvent.change(picker, { target: { value: 'Asha' } });
+    await within(detail).findByText('Cleaner: Asha');
+    expect(fetchMock.mock.calls.some(([path, options]) => path === '/api/rooms/101/cleaner'
+      && options?.method === 'PUT' && options.body === JSON.stringify({ cleaner: 'Asha' }))).toBe(true);
+    fireEvent.click(within(detail).getByRole('button', { name: 'Back to board' }));
+    const reopened = await openRoom(101);
+    await within(reopened).findByText('Cleaner: Asha');
+    expect((await within(reopened).findByRole('combobox') as HTMLSelectElement).value).toBe('Asha');
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Mark room cleaned' }));
+    await screen.findByRole('button', { name: 'Room 101, Ready' });
+    await within(reopened).findByText('Completed');
+    expect(within(reopened).getByText('Pending')).toBeTruthy();
+    expect(within(reopened).queryByRole('combobox')).toBeNull();
+    expect(data.savedTasks[0].status).toBe('pending');
+    expect(data.savedRooms.find((room) => room.number === 105)?.status).toBe('dirty');
+  });
+
+  it('cleans a seeded dirty room without requiring assignment', async () => {
+    workflow();
+    render(<App />);
+    const detail = await openRoom(105);
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Mark room cleaned' }));
+    await screen.findByRole('button', { name: 'Room 105, Ready' });
+    await within(detail).findByText('Cleaner: Unassigned');
+  });
+
+  it('disables the action while saving and prevents duplicate submission', async () => {
+    workflow();
+    const ordinary = fetchMock.getMockImplementation()!;
+    const pending = deferred<Response>();
+    fetchMock.mockImplementation((input, options) =>
+      options?.method ? pending.promise : ordinary(input, options));
+    render(<App />);
+    const detail = await openRoom(101);
+    const button = await within(detail).findByRole('button', { name: 'Check out guest' });
+    fireEvent.click(button);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(within(detail).getByRole('status').textContent).toBe('Saving…');
+    fireEvent.click(button);
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1);
+    await act(async () => { pending.resolve(response({}, 503)); });
+    await within(detail).findByRole('alert');
+    expect(within(detail).queryByRole('status')).toBeNull();
+  });
+
+  it.each(['http', 'network', 'conflict'])('retains confirmed state after a %s failure and recovers by reloading', async (failure) => {
+    workflow();
+    const ordinary = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input, options) => {
+      if (options?.method) return failure === 'network'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(response({ detail: 'private internal details' }, failure === 'conflict' ? 409 : 503));
+      return ordinary(input, options);
+    });
+    render(<App />);
+    const detail = await openRoom(101);
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Check out guest' }));
+    const error = await within(detail).findByRole('alert');
+    expect(error.textContent).not.toContain('private');
+    expect(screen.getByRole('button', { name: 'Room 101, Occupied' })).toBeTruthy();
+    expect(within(detail).getByText('Bring towels')).toBeTruthy();
+    fireEvent.click(within(error).getByRole('button', { name: 'Reload details' }));
+    await within(detail).findByRole('button', { name: 'Check out guest' });
+    expect(within(detail).queryByRole('alert')).toBeNull();
+  });
+
+  it('retries only reads if a successful save cannot be refreshed', async () => {
+    workflow();
+    const ordinary = fetchMock.getMockImplementation()!;
+    let failRefresh = false;
+    fetchMock.mockImplementation(async (input, options) => {
+      if (options?.method) { const result = await ordinary(input, options); failRefresh = true; return result; }
+      if (input === '/api/tasks' && failRefresh) return response({}, 503);
+      return ordinary(input, options);
+    });
+    render(<App />);
+    const detail = await openRoom(101);
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Check out guest' }));
+    await within(detail).findByText('Saved, but could not refresh. Reload details to see the current state.');
+    failRefresh = false;
+    fireEvent.click(within(detail).getByRole('button', { name: 'Reload details' }));
+    await screen.findByRole('button', { name: 'Room 101, Dirty' });
+    await within(detail).findByRole('button', { name: 'Mark room cleaned' });
+    expect(fetchMock.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1);
+  });
+
+  it('restores the confirmed cleaner selection after a failed assignment', async () => {
+    const data = workflow();
+    data.savedTasks.push({ id: 2, room_number: 105, description: 'Clean room',
+      status: 'pending', kind: 'cleaning', cleaner: 'Ben' });
+    const ordinary = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input, options) => options?.method
+      ? Promise.resolve(response({}, 503)) : ordinary(input, options));
+    render(<App />);
+    const detail = await openRoom(105);
+    const picker = await within(detail).findByRole('combobox', { name: 'Cleaner' });
+    fireEvent.change(picker, { target: { value: 'Cara' } });
+    await within(detail).findByRole('alert');
+    expect((picker as HTMLSelectElement).value).toBe('Ben');
+    expect(within(detail).getByText('Cleaner: Ben')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Room 105, Dirty' })).toBeTruthy();
+  });
+
+  it('does not replace the next room details when an earlier save finishes', async () => {
+    workflow();
+    const ordinary = fetchMock.getMockImplementation()!;
+    const pending = deferred<Response>();
+    fetchMock.mockImplementation((input, options) =>
+      options?.method ? pending.promise : ordinary(input, options));
+    render(<App />);
+    const detail = await openRoom(101);
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Check out guest' }));
+    const next = await openRoom(103);
+    await within(next).findByRole('button', { name: 'Check out guest' });
+    await act(async () => {
+      await ordinary('/api/rooms/101/checkout', { method: 'POST' });
+      pending.resolve(response({}));
+    });
+    await screen.findByRole('button', { name: 'Room 101, Dirty' });
+    expect(within(next).getByText('Occupied')).toBeTruthy();
+    expect(within(next).queryByText('Clean room')).toBeNull();
+  });
+
+  it('keeps cleaning available when the cleaner list fails, and retries that list', async () => {
+    workflow();
+    const ordinary = fetchMock.getMockImplementation()!;
+    let failed = true;
+    fetchMock.mockImplementation((input, options) => input === '/api/cleaners' && failed
+      ? Promise.resolve(response({}, 503)) : ordinary(input, options));
+    render(<App />);
+    const detail = await openRoom(105);
+    const error = await within(detail).findByRole('alert');
+    expect((within(detail).getByRole('button', { name: 'Mark room cleaned' }) as HTMLButtonElement).disabled).toBe(false);
+    failed = false;
+    fireEvent.click(within(error).getByRole('button', { name: 'Retry' }));
+    await within(detail).findByRole('combobox', { name: 'Cleaner' });
+  });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 

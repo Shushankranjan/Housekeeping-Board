@@ -1,11 +1,11 @@
 import os
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .models import Base, Room
+from .models import Base, Room, Task
 
 
 def postgres_url(value: str):
@@ -24,6 +24,21 @@ def application_engine():
 
 def initialize_database(engine):
     Base.metadata.create_all(engine)
+    # create_all does not add columns to existing Phase 1/2 tables.
+    # Qualify the table explicitly, including isolated test schemas.
+    with engine.begin() as connection:
+        schema = connection.get_execution_options().get("schema_translate_map", {}).get(None)
+        quote = connection.dialect.identifier_preparer.quote
+        table = (quote(schema) + "." if schema else "") + quote("tasks")
+        connection.execute(text(
+            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS kind VARCHAR(20) "
+            "NOT NULL DEFAULT 'request'"
+        ))
+        connection.execute(text(
+            f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS cleaner VARCHAR(40)"
+        ))
+        for index in Task.__table__.indexes:
+            index.create(connection, checkfirst=True)
     rooms = [
         {"number": number, "status": (
             "occupied" if number <= 104 else "dirty" if number <= 107 else "ready"

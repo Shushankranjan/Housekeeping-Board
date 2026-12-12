@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getRoomDetails, getRooms, type Room, type RoomStatus, type Task } from './api';
+import { getCleaners, getRoomDetails, getRooms, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
 
 const statuses: RoomStatus[] = ['occupied', 'dirty', 'ready'];
 const labels: Record<RoomStatus, string> = {
@@ -18,10 +18,73 @@ function LoadError({ message, retry }: { message: string; retry: () => void }) {
   </div>;
 }
 
-function RoomDetails({ number, close }: { number: number; close: () => void }) {
+function CleanerPicker({ cleaner, saving, assign }: {
+  cleaner: string | null; saving: boolean; assign: (name: string) => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<LoadState<string[]>>({ status: 'loading' });
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setState({ status: 'loading' });
+    getCleaners(controller.signal).then(
+      (data) => { if (active) setState({ status: 'loaded', data }); },
+      () => { if (active) setState({ status: 'error' }); },
+    );
+    return () => { active = false; controller.abort(); };
+  }, [attempt]);
+  return <div className="cleaner-picker">
+    {state.status === 'loading' && <p>Loading cleaners…</p>}
+    {state.status === 'error' && <LoadError message="Could not load cleaners."
+      retry={() => setAttempt((value) => value + 1)} />}
+    {state.status === 'loaded' && <label>Cleaner
+      <select value={cleaner ?? ''} disabled={saving}
+        onChange={(event) => assign(event.target.value)}>
+        <option value="" disabled>Choose a cleaner</option>
+        {state.data.map((name) => <option key={name} value={name}>{name}</option>)}
+      </select>
+    </label>}
+  </div>;
+}
+
+function RoomDetails({ number, close, changed }: {
+  number: number; close: () => void; changed: (room: Room) => void;
+}) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState<{ room: Room; tasks: Task[] }>>({ status: 'loading' });
   const heading = useRef<HTMLHeadingElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const busy = useRef(false);
+  const active = useRef(true);
+
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  async function save(action: 'checkout' | 'clean' | 'cleaner', cleaner?: string) {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setActionError(null);
+    let saved = false;
+    try {
+      await saveRoomAction(number, action, cleaner);
+      saved = true;
+      const data = await getRoomDetails(number, new AbortController().signal);
+      changed(data.room);
+      if (active.current) setState({ status: 'loaded', data });
+    } catch (error) {
+      if (active.current) setActionError(saved
+        ? 'Saved, but could not refresh. Reload details to see the current state.'
+        : error instanceof Error && error.message !== 'Failed to fetch'
+          ? error.message : 'Could not save. Reload details to confirm the room state before trying again.');
+    } finally {
+      busy.current = false;
+      if (active.current) setSaving(false);
+    }
+  }
 
   useEffect(() => { heading.current?.focus(); }, []);
 
@@ -30,7 +93,13 @@ function RoomDetails({ number, close }: { number: number; close: () => void }) {
     let active = true;
     setState({ status: 'loading' });
     getRoomDetails(number, controller.signal).then(
-      (data) => { if (active) setState({ status: 'loaded', data }); },
+      (data) => {
+        if (active) {
+          setState({ status: 'loaded', data });
+          setActionError(null);
+          changed(data.room);
+        }
+      },
       () => { if (active) setState({ status: 'error' }); },
     );
     return () => { active = false; controller.abort(); };
@@ -46,11 +115,28 @@ function RoomDetails({ number, close }: { number: number; close: () => void }) {
     />}
     {state.status === 'loaded' && <>
       <p className={'status-label ' + state.data.room.status}>{labels[state.data.room.status]}</p>
+      <div className="room-actions" aria-busy={saving}>
+        {state.data.room.status === 'occupied' && <button type="button"
+          disabled={saving || actionError !== null} onClick={() => void save('checkout')}>Check out guest</button>}
+        {state.data.room.status === 'dirty' && <>
+          <CleanerPicker saving={saving || actionError !== null}
+            cleaner={state.data.tasks.find((task) => task.kind === 'cleaning' && task.status === 'pending')?.cleaner ?? null}
+            assign={(name) => void save('cleaner', name)} />
+          <button type="button" disabled={saving || actionError !== null}
+            onClick={() => void save('clean')}>Mark room cleaned</button>
+        </>}
+        {saving && <p role="status">Saving…</p>}
+        {actionError && <div role="alert" className="notice error">
+          <p>{actionError}</p>
+          <button type="button" onClick={() => setAttempt((value) => value + 1)}>Reload details</button>
+        </div>}
+      </div>
       <h3>Tasks</h3>
       {state.data.tasks.length === 0 ? <p className="muted">No tasks for this room.</p> :
         <ul className="task-list">{state.data.tasks.map((task) => <li key={task.id}>
           <p className="task-description">{task.description}</p>
           <span className="muted">{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
+          {task.kind === 'cleaning' && <p className="muted">Cleaner: {task.cleaner ?? 'Unassigned'}</p>}
         </li>)}</ul>}
     </>}
   </section>;
@@ -61,6 +147,12 @@ export default function App() {
   const [board, setBoard] = useState<LoadState<Room[]>>({ status: 'loading' });
   const [selected, setSelected] = useState<number | null>(null);
   const roomButtons = useRef(new Map<number, HTMLButtonElement>());
+
+  function updateRoom(room: Room) {
+    setBoard((current) => current.status === 'loaded' ? {
+      status: 'loaded', data: current.data.map((item) => item.number === room.number ? room : item),
+    } : current);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,7 +172,7 @@ export default function App() {
 
   return <main>
     <header><h1>Housekeeping board</h1></header>
-    {selected !== null && <RoomDetails key={selected} number={selected} close={closeDetails} />}
+    {selected !== null && <RoomDetails key={selected} number={selected} close={closeDetails} changed={updateRoom} />}
     <section aria-label="Room board">
       {board.status === 'loading' && <p role="status" className="notice">Loading rooms…</p>}
       {board.status === 'error' && <LoadError message="Could not load rooms. Please retry."

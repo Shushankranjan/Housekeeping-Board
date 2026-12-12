@@ -1,7 +1,8 @@
-# Phase 1: room and task API
+# Room and task API
 
-The Phase 1 API is unchanged. Phase 2 adds a read-only mobile board in
-`../frontend`; see `../frontend/README.md` for its setup and verification.
+Phase 2 is completed and verified based on developer-reported results. Phase 3
+adds checkout, cleaner assignment and cleaning. See `../PHASE3.md` for the
+current completion report, verification commands and manual checks.
 
 ## Prerequisites and setup
 
@@ -54,7 +55,7 @@ is not PostgreSQL, cannot be connected to, or database identity checks fail.
 Tests create and remove only randomly named schemas in the dedicated test DB;
 they do not reset public tables or application data.
 
-Expected: all 18 test cases pass. A collection error is a failed run.
+Expected: all 40 test cases pass (18 existing, 22 Phase 3). A collection error is a failed run.
 These are expected results, not observed results: the agent has not run commands.
 
 ## Run and manually verify
@@ -68,7 +69,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 Startup creates missing tables and seeds missing rooms 101–110. Existing room
 statuses and tasks are preserved. Missing DATABASE_URL or unavailable PostgreSQL
 causes startup to fail, with no SQLite fallback. Schema creation is sufficient
-for this initial phase; schema migrations are not included.
+for initial tables. Phase 3 also adds missing task kind/cleaner columns and the
+active-cleaning unique index without deleting existing records.
 
 Open http://127.0.0.1:8000/docs and use Try it out:
 
@@ -100,6 +102,6 @@ requires an integer room number. Clients cannot supply task IDs/statuses.
 Each task creation is transactional; task status defaults to pending.
 GET /rooms orders by room number; GET /tasks orders by generated ID.
 
-Awaiting verification. All automated and manual checks are NOT RUN until the
-developer supplies results. No prior phases exist to regression-test.
-No requirements deviations are intended. No later-phase routes are included.
+Phase 3: Awaiting verification. Current automated and manual checks are NOT RUN
+until the developer supplies results. No PRD deviations are intended. See the
+Phase 3 report for new routes and regression coverage. Phase 4 is not included.

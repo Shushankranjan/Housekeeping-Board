@@ -37,7 +37,8 @@ def test_create_list_and_read_task(client):
     task = response.json()
     assert isinstance(task["id"], int)
     assert task == {"id": task["id"], "room_number": 101,
-                    "description": "Bring extra towels", "status": "pending"}
+                    "description": "Bring extra towels", "status": "pending",
+                    "kind": "request", "cleaner": None}
     assert client.get("/tasks").json() == [task]
     assert client.get(f"/tasks/{task['id']}").json() == task
 

@@ -16,6 +16,14 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
 button:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid #276caa; outline-offset: 3px; }
 button { border: 1px solid #9ca9a2; border-radius: .4rem; background: white; padding: .65rem 1rem; }
 button:active { background: #edf1ed; }
+button:disabled, select:disabled { opacity: .6; cursor: default; }
+.room-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.room-actions .notice, .room-actions > p { width: 100%; }
+.cleaner-picker { min-width: 0; }
+.cleaner-picker label { display: flex; flex-direction: column; gap: .25rem; }
+select { font: inherit; color: inherit; background: white; min-height: 44px;
+  max-width: 100%; padding: .6rem; border: 1px solid #9ca9a2; border-radius: .4rem; }
+select:focus-visible { outline: 3px solid #276caa; outline-offset: 3px; }
 .groups { display: grid; gap: 1rem; }
 .group, .details { min-width: 0; padding: 1rem; background: white; border: 1px solid #d4dcd5; border-radius: .5rem; }
 .count { margin-left: .35rem; font-size: .9rem; color: #59675f; font-weight: 400; }
