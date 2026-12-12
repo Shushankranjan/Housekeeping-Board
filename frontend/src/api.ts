@@ -53,3 +53,34 @@ export async function getRoomDetails(number: number, signal: AbortSignal) {
   ]);
   return { room, tasks: tasks.filter((task) => task.room_number === number) };
 }
+
+export type RoomNotes = {
+  local_date: string; timezone: string;
+  notes: { id: number; room_number: number; description: string; applies_on: string | null }[];
+};
+
+export function getRoomNotes(number: number, signal: AbortSignal) {
+  return get<RoomNotes>('/rooms/' + number + '/notes', signal);
+}
+
+export async function submitGuestRequest(room_number: number, message: string): Promise<{
+  id: number; room_number: number; message: string;
+}> {
+  let response: Response;
+  try {
+    response = await fetch('/api/guest-requests', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room_number, message }),
+    });
+  } catch {
+    throw new Error('Could not confirm receipt. Your message may have been received; avoid sending it again immediately.');
+  }
+  if (response.status === 404) throw new Error('Room not found. Check your room number.');
+  if (response.status === 422) throw new Error('Enter a room number and a nonblank request.');
+  if (!response.ok) throw new Error('Could not confirm receipt. Please try again later.');
+  try {
+    return await response.json();
+  } catch {
+    throw new Error('Could not confirm receipt. Your message may have been received; avoid sending it again immediately.');
+  }
+}

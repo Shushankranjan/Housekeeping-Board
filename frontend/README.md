@@ -1,3 +1,5 @@
+> Current status: Phase 3 **Completed and Verified** (developer: backend 40/40, frontend 21/21, build and all manual checks passed). Phase 4 **Awaiting verification**. See [PHASE4.md](../PHASE4.md) for current setup, commands, test expectations and limitations. The instructions below describe earlier phases.
+
 # Mobile board and room details
 
 Phase 2 is completed and verified based on developer-reported results. Phase 3
@@ -146,7 +148,6 @@ to rerunning these checks after Phase 3 changes; the current report is PHASE3.md
 | Phase 1: 1.1–1.3, 1.extra1–1.extra3 and existing extra checks | All 18 regression cases pass | NOT RUN |
 | Narrow viewport, phone, keyboard and live API checks | Readable, usable, no horizontal scrolling or hover dependency | NOT RUN |
 
-Phase 3 status: Awaiting verification. Current execution and manual checks are
-NOT RUN because the developer runs commands. Share npm test, npm run build,
-pytest results and manual observations; redact errors before sharing. No PRD
-deviations are intended. Room details refresh on selection and after staff actions.
+Phase 3 status: Completed and Verified from developer-reported results. Current
+Phase 4 checks are NOT RUN; see ../PHASE4.md. Room details refresh on selection
+and after staff actions.

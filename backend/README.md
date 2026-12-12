@@ -1,3 +1,5 @@
+> Current status: Phase 3 **Completed and Verified** (developer: backend 40/40, frontend 21/21, build and all manual checks passed). Phase 4 **Awaiting verification**. See [PHASE4.md](../PHASE4.md) for current setup, commands, test expectations and limitations. The instructions below describe earlier phases.
+
 # Room and task API
 
 Phase 2 is completed and verified based on developer-reported results. Phase 3
@@ -102,6 +104,5 @@ requires an integer room number. Clients cannot supply task IDs/statuses.
 Each task creation is transactional; task status defaults to pending.
 GET /rooms orders by room number; GET /tasks orders by generated ID.
 
-Phase 3: Awaiting verification. Current automated and manual checks are NOT RUN
-until the developer supplies results. No PRD deviations are intended. See the
-Phase 3 report for new routes and regression coverage. Phase 4 is not included.
+Phase 3: Completed and Verified from developer-reported results. Current Phase 4
+regression checks are NOT RUN. See ../PHASE4.md.

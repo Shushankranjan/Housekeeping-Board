@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import logging
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -8,7 +9,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .database import application_engine, initialize_database
-from .models import Room, Task
+from .models import GuestRequest, Note, Room, Task
+from . import guest_requests
+from .schemas import GuestRequestCreate, GuestReceipt, NoteResponse, RoomNotesResponse
 from .schemas import CLEANERS, CleanerAssignment, RoomResponse, TaskCreate, TaskResponse
 
 logger = logging.getLogger(__name__)
@@ -25,6 +28,7 @@ def create_app(engine=None):
         owned_engine = engine is None
         app.state.engine = application_engine() if owned_engine else engine
         try:
+            guest_requests.hotel_timezone()  # Fail startup for an invalid configured timezone.
             initialize_database(app.state.engine)
             yield
         finally:
@@ -128,6 +132,43 @@ def create_app(engine=None):
             session.flush()
             result = RoomResponse.model_validate(room)
         return result
+
+
+    @app.post("/guest-requests", response_model=GuestReceipt, status_code=201)
+    def submit_guest_request(body: GuestRequestCreate, request: Request,
+                             session: Session = Depends(get_session)):
+        with session.begin():
+            if session.get(Room, body.room_number) is None:
+                raise HTTPException(404, f"Room {body.room_number} was not found.")
+            original = GuestRequest(
+                room_number=body.room_number, message=body.message,
+                local_date=guest_requests.hotel_today(),
+                timezone=str(guest_requests.hotel_timezone()),
+                created_at=datetime.now(timezone.utc),
+            )
+            session.add(original)
+            session.flush()
+            receipt = GuestReceipt(id=original.id, room_number=original.room_number)
+        # The original is committed and no request transaction is held across Gemini.
+        try:
+            guest_requests.process_request(request.app.state.engine, receipt.id, body.message)
+        except SQLAlchemyError:
+            # The original remains 'processing' if item persistence fails. Phase 5
+            # can discover it; never claim the saved original was lost or retry it.
+            logger.error("Guest items could not be saved; original retained")
+        return receipt
+
+    @app.get("/rooms/{number}/notes", response_model=RoomNotesResponse)
+    def room_notes(number: int, session: Session = Depends(get_session)):
+        if session.get(Room, number) is None:
+            raise HTTPException(404, f"Room {number} was not found.")
+        today = guest_requests.hotel_today()
+        notes = session.scalars(select(Note).where(
+            Note.room_number == number,
+            (Note.applies_on.is_(None)) | (Note.applies_on == today),
+        ).order_by(Note.id)).all()
+        return RoomNotesResponse(local_date=today, timezone=str(guest_requests.hotel_timezone()),
+                                 notes=[NoteResponse.model_validate(note) for note in notes])
 
     return app
 

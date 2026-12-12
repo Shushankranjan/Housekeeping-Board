@@ -1,3 +1,5 @@
+import GuestRequest from './GuestRequest';
+import RoomNotes from './RoomNotes';
 import { useEffect, useRef, useState } from 'react';
 import { getCleaners, getRoomDetails, getRooms, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
 
@@ -40,7 +42,7 @@ function CleanerPicker({ cleaner, saving, assign }: {
     {state.status === 'loaded' && <label>Cleaner
       <select value={cleaner ?? ''} disabled={saving}
         onChange={(event) => assign(event.target.value)}>
-        <option value="" disabled>Choose a cleaner</option>
+        <option value="" disabled hidden>Choose</option>
         {state.data.map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
     </label>}
@@ -131,6 +133,7 @@ function RoomDetails({ number, close, changed }: {
           <button type="button" onClick={() => setAttempt((value) => value + 1)}>Reload details</button>
         </div>}
       </div>
+      <RoomNotes number={number} />
       <h3>Tasks</h3>
       {state.data.tasks.length === 0 ? <p className="muted">No tasks for this room.</p> :
         <ul className="task-list">{state.data.tasks.map((task) => <li key={task.id}>
@@ -143,6 +146,10 @@ function RoomDetails({ number, close, changed }: {
 }
 
 export default function App() {
+  return window.location.pathname === "/guest" ? <GuestRequest /> : <StaffBoard />;
+}
+
+function StaffBoard() {
   const [attempt, setAttempt] = useState(0);
   const [board, setBoard] = useState<LoadState<Room[]>>({ status: 'loading' });
   const [selected, setSelected] = useState<number | null>(null);
@@ -171,7 +178,7 @@ export default function App() {
   }
 
   return <main>
-    <header><h1>Housekeeping board</h1></header>
+    <header><h1>Housekeeping board</h1><a href="/guest">Guest request</a></header>
     {selected !== null && <RoomDetails key={selected} number={selected} close={closeDetails} changed={updateRoom} />}
     <section aria-label="Room board">
       {board.status === 'loading' && <p role="status" className="notice">Loading rooms…</p>}

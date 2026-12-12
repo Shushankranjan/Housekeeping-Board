@@ -31,6 +31,7 @@ beforeEach(() => {
     const path = String(input);
     if (path === '/api/rooms') return response(rooms);
     if (path === '/api/tasks') return response(tasks);
+    if (path.endsWith('/notes')) return response({ local_date: '2026-12-12', timezone: 'Asia/Kolkata', notes: [] });
     if (path === '/api/cleaners') return response(['Asha', 'Ben', 'Cara']);
     const room = rooms.find((item) => path === '/api/rooms/' + item.number);
     return room ? response(room) : response({ detail: 'Not found' }, 404);
@@ -50,6 +51,7 @@ function workflow() {
     const path = String(input);
     if (path === '/api/rooms') return response(savedRooms);
     if (path === '/api/tasks') return response(savedTasks);
+    if (path.endsWith('/notes')) return response({ local_date: '2026-12-12', timezone: 'Asia/Kolkata', notes: [] });
     if (path === '/api/cleaners') return response(['Asha', 'Ben', 'Cara']);
     const number = Number(path.split('/')[3]);
     const room = savedRooms.find((item) => item.number === number)!;

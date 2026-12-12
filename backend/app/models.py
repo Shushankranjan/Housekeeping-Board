@@ -1,4 +1,6 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, text
+from datetime import date, datetime
+
+from sqlalchemy import Date, DateTime, CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -38,3 +40,26 @@ Index(
     "one_active_cleaning_task", Task.room_number, unique=True,
     postgresql_where=text("kind = 'cleaning' AND status = 'pending'"),
 )
+
+
+class GuestRequest(Base):
+    __tablename__ = "guest_requests"
+    __table_args__ = (CheckConstraint("status IN ('processing', 'processed', 'review')", name="guest_request_status"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    room_number: Mapped[int] = mapped_column(ForeignKey("rooms.number"), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    local_date: Mapped[date] = mapped_column(Date, nullable=False)
+    timezone: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="processing")
+
+
+class Note(Base):
+    __tablename__ = "notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("guest_requests.id"), nullable=False)
+    room_number: Mapped[int] = mapped_column(ForeignKey("rooms.number"), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    applies_on: Mapped[date | None] = mapped_column(Date, nullable=True)

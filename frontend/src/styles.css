@@ -44,7 +44,21 @@ select:focus-visible { outline: 3px solid #276caa; outline-offset: 3px; }
 .muted { color: #536259; }
 .notice { padding: 1rem; background: white; border: 1px solid #d4dcd5; border-radius: .5rem; }
 .error { border-color: #b96e64; color: #82342b; }
+/* Give the native cleaner control a definite containing width on phones. */
+@media (max-width: 47.999rem) {
+  .cleaner-picker { flex-basis: 100%; max-width: 100%; }
+  .cleaner-picker select { width: 100%; min-width: 0; }
+}
 @media (min-width: 48rem) {
   main { padding: 2rem; }
   .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 }
+
+header { margin-bottom: 1.5rem; }
+header h1 { margin-bottom: .5rem; }
+.guest-form { display: grid; gap: 1rem; max-width: 32rem; }
+.guest-form label { display: grid; gap: .35rem; }
+.guest-form input, .guest-form textarea { font: inherit; color: inherit; width: 100%; min-width: 0;
+  border: 1px solid #9ca9a2; border-radius: .4rem; padding: .65rem; }
+.guest-form textarea { resize: vertical; }
+.guest-form input:focus-visible, .guest-form textarea:focus-visible { outline: 3px solid #276caa; outline-offset: 3px; }
