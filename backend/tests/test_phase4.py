@@ -156,8 +156,10 @@ def test_provider_failure_returns_safe_receipt_and_preserves_original(client, en
 
 @pytest.mark.parametrize("case,reason", [
     ("configuration", "missing_or_invalid_configuration"),
-    ("timeout", "provider_connection_or_timeout"),
-    ("connection", "provider_connection_or_timeout"),
+    ("connect_timeout", "provider_connect_timeout"),
+    ("read_timeout", "provider_read_timeout"),
+    ("connection", "provider_connection_error"),
+    ("other_http", "provider_http_error"),
     ("http", "provider_http_status_429"),
     ("invalid", "response_validation_failure"),
     ("unclear", "unclear_or_empty_interpretation"),
@@ -176,8 +178,10 @@ def test_review_warning_is_categorized_and_contains_no_sensitive_data(
         stub(monkeypatch, {"target_rooms": [], "certain": True, "items": []})
     else:
         errors = {
-            "timeout": httpx.ReadTimeout("private-key private guest message"),
+            "connect_timeout": httpx.ConnectTimeout("private-key private guest message"),
+            "read_timeout": httpx.ReadTimeout("private-key private guest message"),
             "connection": httpx.ConnectError("private-key private guest message"),
+            "other_http": httpx.WriteTimeout("private-key private guest message"),
             "http": httpx.HTTPStatusError(
                 "private-key private guest message", request=httpx.Request("POST", "https://example.test"),
                 response=httpx.Response(429, text="private provider response")),
@@ -276,8 +280,11 @@ def test_gemini_http_contract(monkeypatch):
         return httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {
             "parts": [{"text": '{"target_rooms": [], "certain":true,"items":[]}'}]}}]})
     real_client = httpx.Client
-    monkeypatch.setattr(guest_requests.httpx, "Client", lambda **kwargs: real_client(
-        transport=httpx.MockTransport(handle), **kwargs))
+    def test_client(**kwargs):
+        timeout = kwargs["timeout"]
+        assert (timeout.connect, timeout.read, timeout.write, timeout.pool) == (5.0, 45.0, 30.0, 30.0)
+        return real_client(transport=httpx.MockTransport(handle), **kwargs)
+    monkeypatch.setattr(guest_requests.httpx, "Client", test_client)
     assert guest_requests.call_gemini("Towels") == '{"target_rooms": [], "certain":true,"items":[]}'
 
 

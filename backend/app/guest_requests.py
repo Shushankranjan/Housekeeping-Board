@@ -57,7 +57,7 @@ def call_gemini(message: str) -> str:
         "action is ambiguous, set certain=false and items=[]."
     )
     # Fixed provider host; the API key is sent in a header, never in the URL.
-    with httpx.Client(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
+    with httpx.Client(timeout=httpx.Timeout(30.0, connect=5.0, read=45.0)) as client:
         response = client.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             headers={"x-goog-api-key": key},
@@ -120,8 +120,14 @@ def process_request(engine, request_id: int, message: str):
             reason = "missing_or_invalid_configuration"
         elif isinstance(error, httpx.HTTPStatusError):
             reason = f"provider_http_status_{error.response.status_code}"
+        elif isinstance(error, httpx.ConnectTimeout):
+            reason = "provider_connect_timeout"
+        elif isinstance(error, httpx.ReadTimeout):
+            reason = "provider_read_timeout"
+        elif isinstance(error, httpx.ConnectError):
+            reason = "provider_connection_error"
         elif isinstance(error, httpx.HTTPError):
-            reason = "provider_connection_or_timeout"
+            reason = "provider_http_error"
         else:
             reason = "response_validation_failure"
         # No raw provider output, credentials, or guest text in logs/errors.
