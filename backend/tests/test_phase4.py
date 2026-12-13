@@ -154,6 +154,69 @@ def test_provider_failure_returns_safe_receipt_and_preserves_original(client, en
         assert session.scalars(select(Task)).all() == []
 
 
+@pytest.mark.parametrize("case,reason", [
+    ("configuration", "missing_or_invalid_configuration"),
+    ("timeout", "provider_connection_or_timeout"),
+    ("connection", "provider_connection_or_timeout"),
+    ("http", "provider_http_status_429"),
+    ("invalid", "response_validation_failure"),
+    ("unclear", "unclear_or_empty_interpretation"),
+    ("empty", "unclear_or_empty_interpretation"),
+])
+def test_review_warning_is_categorized_and_contains_no_sensitive_data(
+        client, engine, monkeypatch, caplog, case, reason):
+    monkeypatch.setenv("GEMINI_MODEL", "test-model")
+    monkeypatch.setenv("GEMINI_API_KEY", "private-key")
+    message = "private guest message"
+    if case == "configuration":
+        monkeypatch.delenv("GEMINI_API_KEY")
+    elif case == "unclear":
+        stub(monkeypatch, {"target_rooms": [], "certain": False, "items": []})
+    elif case == "empty":
+        stub(monkeypatch, {"target_rooms": [], "certain": True, "items": []})
+    else:
+        errors = {
+            "timeout": httpx.ReadTimeout("private-key private guest message"),
+            "connection": httpx.ConnectError("private-key private guest message"),
+            "http": httpx.HTTPStatusError(
+                "private-key private guest message", request=httpx.Request("POST", "https://example.test"),
+                response=httpx.Response(429, text="private provider response")),
+        }
+        def generate(_message):
+            if case == "invalid":
+                return "private provider response"
+            raise errors[case]
+        monkeypatch.setattr(guest_requests, "call_gemini", generate)
+
+    with caplog.at_level("WARNING", logger="app.guest_requests"):
+        receipt = submit(client, message)
+    assert receipt.status_code == 201
+    request_id = receipt.json()["id"]
+    records = [record for record in caplog.records if record.name == "app.guest_requests"]
+    assert len(records) == 1
+    assert records[0].getMessage() == (
+        f"Guest request sent to review: request_id={request_id} model=test-model reason={reason}"
+    )
+    assert records[0].exc_info is None
+    assert all(value not in caplog.text for value in
+               ("private-key", message, "private provider response"))
+    with Session(engine) as session:
+        assert session.get(GuestRequest, request_id).status == "review"
+        assert session.scalars(select(Task)).all() == []
+        assert session.scalars(select(Note)).all() == []
+
+
+def test_review_warning_redacts_invalid_model_configuration(client, monkeypatch, caplog):
+    monkeypatch.setenv("GEMINI_API_KEY", "private-key")
+    monkeypatch.setenv("GEMINI_MODEL", "private-key\nprivate guest message")
+    with caplog.at_level("WARNING", logger="app.guest_requests"):
+        receipt = submit(client, "private guest message")
+    assert receipt.status_code == 201
+    assert "model=<missing or invalid> reason=missing_or_invalid_configuration" in caplog.text
+    assert "private-key" not in caplog.text
+    assert "private guest message" not in caplog.text
+
+
 def test_atomic_items_and_saved_original_after_write_failure(client, engine, monkeypatch):
     stub(monkeypatch, {"target_rooms": [], "certain": True, "items": [item(), item("note", "Skip cleaning")]})
     def fail(mapper, connection, target):
