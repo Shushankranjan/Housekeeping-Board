@@ -1,6 +1,23 @@
 # Phase 6 — Public dashboard and final checks
 
-Status: **Blocked pending hosting and verification.** The user will host the application later. No hosting provider has been selected or deployment performed in this phase. The agent ran no terminal commands, tests, build, database operations or live checks.
+Status: **Awaiting verification; deployment blocked on Render account access and repository availability.** Render is the selected provider. No deployment, terminal commands, tests, build, database operations or live checks were performed by the agent.
+
+## Render preparation (2026-12-13)
+
+Added `render.yaml` for a free Python web service, static site and free Render Postgres in the same region. The static site rewrites `/guest` to `index.html`. The API uses the internal database URL and server-only Gemini configuration. The default hotel timezone is Asia/Kolkata. The Blueprint and live behavior have not been validated on Render.
+
+Render free Postgres expires 30 days after creation and has no backups; schedule submission so the required two-week availability fits before expiry. The free API spins down after 15 idle minutes and can take about a minute to wake. Usage limits can suspend services. See https://render.com/docs/free. No paid service is authorized by this configuration.
+
+### Deployment setup
+
+Use a Render account and a Git-connected repository containing the current project and `render.yaml`; this agent has not checked whether one exists. Creating a new Blueprint creates new resources: check the workspace for existing services/databases first and avoid reusing resource names accidentally. Use fictional data only. Never enter production credentials into frontend variables or send them in chat.
+
+1. In Render, create a Blueprint from the repository and branch containing the current files. Review all resource names and free plans before applying. Render prompts for `GEMINI_API_KEY`, `GEMINI_MODEL`, `FRONTEND_ORIGIN`, and `VITE_API_BASE_URL`; enter the private Gemini key and working model privately. Since generated service URLs may not be known yet, use temporary public placeholders such as `https://example.com` for the two origin variables; then correct them immediately after resource creation.
+2. In the API service Environment, set `FRONTEND_ORIGIN` to the exact HTTPS static-site origin without a trailing slash or path. In the static site Environment, set `VITE_API_BASE_URL` to the exact HTTPS API origin without a trailing slash or `/api`. Save and redeploy the affected services so the frontend is rebuilt. The Blueprint database reference supplies `DATABASE_URL` on the API only. Do not add test credentials to production.
+3. Confirm both services report successful deploys, then open the board and `/guest` directly. Stop and share redacted errors if a build, deployment, or startup fails. Do not delete or reset any existing database to troubleshoot.
+4. Run the live acceptance checks below and record actual results. Check expiry date and workspace usage before submission, and keep the service available for at least two weeks afterward.
+
+`sync: false` variables are requested on initial Blueprint creation only; update them in each service Environment thereafter. The PRD accepts free hosting but its two-week availability requirement must still be met. See https://render.com/docs/blueprint-spec and https://render.com/docs/redirects-rewrites.
 
 ## Work completed
 
@@ -25,7 +42,7 @@ For local use check listeners with ss -ltnp before starting services, reuse exis
 
 ## Hosting preparation
 
-A production setup needs an HTTPS frontend serving the Vite build and /guest route, a reachable FastAPI service, and persistent PostgreSQL. Backend environment: DATABASE_URL, GEMINI_API_KEY, GEMINI_MODEL, HOTEL_TIMEZONE and, for a separate frontend origin, FRONTEND_ORIGIN set to the exact frontend origin. Frontend build: VITE_API_BASE_URL set to the public API origin; never place a secret in VITE_ variables. Alternatively a hosting proxy must forward /api to the backend and strip that prefix. The Vite development proxy is not a production server. The frontend host must serve index.html for /guest. Database schema initialization requires appropriate privileges. Use fictional data only; back up any existing database before applying schema changes. Deployment steps and service costs depend on the user's eventual provider and are not yet verified.
+A production setup needs an HTTPS frontend serving the Vite build and /guest route, a reachable FastAPI service, and persistent PostgreSQL. Backend environment: DATABASE_URL, GEMINI_API_KEY, GEMINI_MODEL, HOTEL_TIMEZONE and, for a separate frontend origin, FRONTEND_ORIGIN set to the exact frontend origin. Frontend build: VITE_API_BASE_URL set to the public API origin; never place a secret in VITE_ variables. Alternatively a hosting proxy must forward /api to the backend and strip that prefix. The Vite development proxy is not a production server. The frontend host must serve index.html for /guest. Database schema initialization requires appropriate privileges. Use fictional data only; back up any existing database before applying schema changes. Render setup is described above; the Blueprint and actual service availability remain unverified.
 
 ## Acceptance results
 
@@ -43,4 +60,4 @@ Manual checks after hosting: use a private phone browser and a second device; ex
 
 Submission remains pending: public URL, a demo video at most five minutes showing checkout, assignment, cleaning, mixed and unclear guest requests, and a short note covering decisions, future work and AI use. Keep the deployed service available at least two weeks after submission. No email has been sent.
 
-Known limitations: provider, public URL, persistent production database and availability/cost details are unknown. No live verification or demo recording has occurred. No deviations from the PRD are claimed; Phase 6 is incomplete until deployment and acceptance checks are complete.
+Known limitations: public URL, Render workspace/repository access, production database, and actual service availability are unknown. No live verification or demo recording has occurred. No deviations from the PRD are claimed; Phase 6 is incomplete until deployment and acceptance checks are complete.
