@@ -74,3 +74,23 @@ it('describes guest fields and preserves the exact backend receipt as plain text
   expect(screen.queryByRole('button', { name: 'Send request' })).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+
+it('opens a mobile room and returns to the board on browser Back', async () => {
+  const originalWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  try {
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Housekeeping' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Submit guest request' }).getAttribute('href')).toBe('/guest');
+    const card = await screen.findByRole('button', { name: 'Room 105, Dirty' });
+    fireEvent.click(card);
+    expect(screen.getByRole('button', { name: 'Back to rooms' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Mark as cleaned' })).toBeTruthy();
+    fireEvent.popState(window);
+    expect(screen.queryByRole('region', { name: 'Room 105' })).toBeNull();
+    expect(document.activeElement).toBe(card);
+  } finally {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+  }
+});

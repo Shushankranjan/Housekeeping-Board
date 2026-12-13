@@ -42,11 +42,16 @@ it.each(['occupied', 'dirty'] as const)('completes only the pending guest task i
   const { fetchMock } = setup(status);
   render(<App />);
   const detail = await openRoom(status === 'occupied' ? 'Occupied' : 'Dirty');
-  expect(within(detail).getAllByRole('button', { name: 'Complete task' })).toHaveLength(1);
+  expect(within(detail).getAllByRole('checkbox', { name: 'Complete task: Bring towels' })).toHaveLength(1);
+  expect(within(within(detail).getByRole('region', { name: 'Pending tasks' })).getByText('Bring towels')).toBeTruthy();
+  expect(within(within(detail).getByRole('region', { name: 'Completed tasks' })).getByText('Collect tray')).toBeTruthy();
   const row = within(detail).getByText('Bring towels').closest('li')!;
-  fireEvent.click(within(row).getByRole('button', { name: 'Complete task' }));
-  await within(row).findByText('Completed');
-  expect(within(detail).queryByRole('button', { name: 'Complete task' })).toBeNull();
+  fireEvent.click(within(row).getByRole('checkbox', { name: 'Complete task: Bring towels' }));
+  const completedSection = within(detail).getByRole('region', { name: 'Completed tasks' });
+  const completedTask = await within(completedSection).findByText('Bring towels');
+  expect(within(completedTask.closest('li')!).getByText('Completed')).toBeTruthy();
+  expect(within(within(detail).getByRole('region', { name: 'Pending tasks' })).queryByText('Bring towels')).toBeNull();
+  expect(within(detail).queryByRole('checkbox', { name: 'Complete task: Bring towels' })).toBeNull();
   expect(within(within(detail).getByText('Clean room').closest('li')!).getByText('Pending')).toBeTruthy();
   expect(fetchMock).toHaveBeenCalledWith('/api/rooms/101/tasks/1/complete', { method: 'POST' });
   expect(screen.getByRole('button', { name: 'Room 101, ' + (status === 'occupied' ? 'Occupied' : 'Dirty') })).toBeTruthy();
@@ -56,7 +61,7 @@ it('hides completion for all tasks in a ready room', async () => {
   setup('ready');
   render(<App />);
   const detail = await openRoom('Ready');
-  expect(within(detail).queryByRole('button', { name: 'Complete task' })).toBeNull();
+  expect(within(detail).queryByRole('checkbox', { name: 'Complete task: Bring towels' })).toBeNull();
 });
 
 it.each([409, 503, 'network'] as const)('keeps pending state after a %s failure and reloads safely', async (failure) => {
@@ -67,12 +72,12 @@ it.each([409, 503, 'network'] as const)('keeps pending state after a %s failure 
     : ordinary(input, options));
   render(<App />);
   const detail = await openRoom('Occupied');
-  fireEvent.click(within(detail).getByRole('button', { name: 'Complete task' }));
+  fireEvent.click(within(detail).getByRole('checkbox', { name: 'Complete task: Bring towels' }));
   const error = await within(detail).findByRole('alert');
   expect(error.textContent).not.toContain('private');
   expect(within(within(detail).getByText('Bring towels').closest('li')!).getByText('Pending')).toBeTruthy();
   fireEvent.click(within(error).getByRole('button', { name: 'Reload details' }));
-  expect((await within(detail).findByRole('button', { name: 'Complete task' }) as HTMLButtonElement).disabled).toBe(false);
+  expect((await within(detail).findByRole('checkbox', { name: 'Complete task: Bring towels' }) as HTMLInputElement).disabled).toBe(false);
 });
 
 it('disables completion and prevents duplicate writes while saving', async () => {
@@ -83,7 +88,7 @@ it('disables completion and prevents duplicate writes while saving', async () =>
     ? new Promise<Response>((resolve) => { finish = resolve; }) : ordinary(input, options));
   render(<App />);
   const detail = await openRoom('Occupied');
-  const button = within(detail).getByRole('button', { name: 'Complete task' });
+  const button = within(detail).getByRole('checkbox', { name: 'Complete task: Bring towels' });
   fireEvent.click(button);
   fireEvent.click(button);
   expect((button as HTMLButtonElement).disabled).toBe(true);

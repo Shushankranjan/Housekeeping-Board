@@ -10,6 +10,16 @@ const labels: Record<RoomStatus, string> = {
   occupied: 'Occupied', dirty: 'Dirty', ready: 'Ready',
 };
 
+function useMobileViewport() {
+  const [mobile, setMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const update = () => setMobile(window.innerWidth < 768);
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return mobile;
+}
+
 type LoadState<T> =
   | { status: 'loading' }
   | { status: 'error' }
@@ -54,6 +64,7 @@ function CleanerPicker({ cleaner, saving, assign }: {
 function RoomDetails({ number, close, changed }: {
   number: number; close: () => void; changed: (room: Room) => void;
 }) {
+  const mobile = useMobileViewport();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState<{ room: Room; tasks: Task[] }>>({ status: 'loading' });
   const heading = useRef<HTMLHeadingElement>(null);
@@ -95,7 +106,7 @@ function RoomDetails({ number, close, changed }: {
     }
   }
 
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,7 +126,7 @@ function RoomDetails({ number, close, changed }: {
   }, [number, attempt]);
 
   return <section className="details room-details" aria-labelledby="detail-heading">
-    <button type="button" className="back button-quiet" onClick={close}><Icon name="arrow-left" />Back to board</button>
+    <button type="button" className="back button-quiet" onClick={close}><Icon name="arrow-left" />{mobile ? 'Back to rooms' : 'Back to board'}</button>
     <h2 className="detail-title" id="detail-heading" ref={heading} tabIndex={-1}>Room {number}</h2>
     {state.status === 'loading' && <p role="status" className="loading-text">Loading room {number}…</p>}
     {state.status === 'error' && <LoadError
@@ -124,6 +135,7 @@ function RoomDetails({ number, close, changed }: {
     />}
     {state.status === 'loaded' && <>
       <p className={'status-label ' + state.data.room.status}><span className="status-dot" aria-hidden="true" />{labels[state.data.room.status]}</p>
+      {state.data.room.expected_arrival_date && <p className="arrival-detail"><Icon name="calendar" /><span>Next arrival: {state.data.room.expected_arrival_date}</span></p>}
       <div className="room-actions" aria-busy={saving}>
         {state.data.room.status === 'occupied' && <button type="button" className="button-primary"
           disabled={saving || actionError !== null} onClick={() => void save('checkout')}><Icon name="arrow-right" />Check out guest</button>}
@@ -131,8 +143,8 @@ function RoomDetails({ number, close, changed }: {
           <CleanerPicker saving={saving || actionError !== null}
             cleaner={state.data.tasks.find((task) => task.kind === 'cleaning' && task.status === 'pending')?.cleaner ?? null}
             assign={(name) => void save('cleaner', name)} />
-          <button type="button" className="button-primary" disabled={saving || actionError !== null}
-            onClick={() => void save('clean')}><Icon name="check" />Mark room cleaned</button>
+          <div className="clean-action"><button type="button" className="button-primary" disabled={saving || actionError !== null}
+            onClick={() => void save('clean')}><Icon name="check" />{mobile ? 'Mark as cleaned' : 'Mark room cleaned'}</button></div>
         </>}
         {saving && <p role="status">Saving…</p>}
         {actionError && <div role="alert" className="notice error">
@@ -143,15 +155,29 @@ function RoomDetails({ number, close, changed }: {
       <RoomNotes number={number} />
       <section className="detail-section" aria-label="Room tasks">
       <h3 className="with-icon"><Icon name="check" />Tasks</h3>
-      {state.data.tasks.length === 0 ? <p className="empty-state">No tasks for this room.</p> :
-        <ul className="task-list">{state.data.tasks.map((task) => <li key={task.id}>
-          <p className="task-description">{task.description}</p>
-          <span className={'task-status ' + task.status}>{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
-          {task.kind === 'request' && task.status === 'pending' && state.data.room.status !== 'ready' &&
-            <button type="button" className="task-complete" disabled={saving || actionError !== null}
-              onClick={() => void save('complete', undefined, task.id)}><Icon name="check" />Complete task</button>}
-          {task.kind === 'cleaning' && <p className="muted">Cleaner: {task.cleaner ?? 'Unassigned'}</p>}
-        </li>)}</ul>}
+      {state.data.tasks.length === 0 && <p className="empty-state">No tasks for this room.</p>}
+      {(['pending', 'completed'] as const).map((status) => {
+        const tasks = state.data.tasks.filter((task) => task.status === status);
+        return <section className="task-group" key={status} aria-labelledby={'tasks-' + status}>
+          <h4 id={'tasks-' + status}>{status === 'pending' ? 'Pending tasks' : 'Completed tasks'}</h4>
+          {tasks.length === 0 ? <p className="empty-state">No {status} tasks.</p> :
+            <ul className="task-list">{tasks.map((task) => <li key={task.id}>
+              <div className="task-row">
+                <div className="task-content">
+                  <p className="task-description">{task.description}</p>
+                  <span className={'task-status ' + task.status}>{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
+                  {task.kind === 'cleaning' && <p className="muted">Cleaner: {task.cleaner ?? 'Unassigned'}</p>}
+                </div>
+                {task.kind === 'request' && task.status === 'pending' && state.data.room.status !== 'ready' &&
+                  <label className="task-complete">
+                    <input type="checkbox" checked={false} disabled={saving || actionError !== null}
+                      aria-label={'Complete task: ' + task.description}
+                      onChange={() => void save('complete', undefined, task.id)} />
+                  </label>}
+              </div>
+            </li>)}</ul>}
+        </section>;
+      })}
       </section>
     </>}
   </section>;
@@ -162,10 +188,42 @@ export default function App() {
 }
 
 function StaffBoard() {
+  const mobile = useMobileViewport();
   const [attempt, setAttempt] = useState(0);
   const [board, setBoard] = useState<LoadState<{ rooms: Room[]; localDate: string }>>({ status: 'loading' });
   const [selected, setSelected] = useState<number | null>(null);
   const roomButtons = useRef(new Map<number, HTMLButtonElement>());
+  const selectedRef = useRef<number | null>(null);
+  const mobileEntry = useRef(false);
+
+  useEffect(() => {
+    function onBack() {
+      if (!mobileEntry.current) return;
+      mobileEntry.current = false;
+      const previous = selectedRef.current;
+      selectedRef.current = null;
+      setSelected(null);
+      if (previous !== null) roomButtons.current.get(previous)?.focus({ preventScroll: true });
+    }
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
+
+  useEffect(() => {
+    if (selected === null || !mobileEntry.current) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [selected]);
+
+  function openRoom(number: number) {
+    if (window.innerWidth < 768 && !mobileEntry.current) {
+      window.history.pushState({ ...window.history.state, housekeepingRoom: true }, '');
+      mobileEntry.current = true;
+    }
+    selectedRef.current = number;
+    setSelected(number);
+  }
 
   function updateRoom(room: Room) {
     setBoard((current) => current.status === 'loaded' ? {
@@ -187,16 +245,18 @@ function StaffBoard() {
   }, [attempt]);
 
   function closeDetails() {
-    if (selected !== null) roomButtons.current.get(selected)?.focus();
+    if (mobileEntry.current) { window.history.back(); return; }
+    if (selected !== null) roomButtons.current.get(selected)?.focus({ preventScroll: true });
+    selectedRef.current = null;
     setSelected(null);
   }
 
   return <main className="staff-shell">
     <header className="page-header">
       <div className="page-identity"><span className="app-mark"><Icon name="rooms" /></span>
-        <div><p className="eyebrow">Hotel operations</p><h1>Housekeeping board</h1></div>
+        <div><p className="eyebrow">Hotel operations</p><h1>{mobile ? 'Housekeeping' : 'Housekeeping board'}</h1></div>
       </div>
-      <a className="button-link" href="/guest"><Icon name="message" />Guest request<Icon name="arrow-right" /></a>
+      <a className="button-link" href="/guest"><Icon name="message" />{mobile ? 'Submit guest request' : 'Guest request'}<Icon name="arrow-right" /></a>
     </header>
     <StaffReview />
     <div className="board-layout">
@@ -225,8 +285,8 @@ function StaffBoard() {
                   }}
                   aria-label={'Room ' + room.number + ', ' + labels[status]}
                   aria-pressed={selected === room.number}
-                  onClick={() => setSelected(room.number)}>
-                  <span className="room-number">{room.number}</span>
+                  onClick={() => openRoom(room.number)}>
+                  <span className="room-number">{room.number}</span><span className="card-chevron"><Icon name="chevron" /></span>
                   <span className="card-status"><span className="status-dot" aria-hidden="true" />{labels[status]}</span>
                 </button>
               </li>)}</ul>}

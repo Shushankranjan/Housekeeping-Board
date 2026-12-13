@@ -22,7 +22,7 @@ export default function StaffReview() {
   return <section className="staff-review notice" aria-label="Guest requests for review">
     {error ? <div role="alert" className="review-error"><p>Could not load requests for review.</p>
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry review requests</button>
-    </div> : items ? items.length === 0 ? <p className="review-empty with-icon"><Icon name="check" />No guest requests for review.</p> :
+    </div> : items ? items.length === 0 ? <><p className="review-empty with-icon"><Icon name="check" />No guest requests for review.</p><p className="review-empty-mobile">Guest requests for review <span>0</span></p></> :
       <details>
         <summary><Icon name="message" />Guest requests for review ({items.length})<Icon name="chevron" /></summary>
         <div className="review-content">
