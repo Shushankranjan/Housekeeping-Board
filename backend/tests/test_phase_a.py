@@ -310,3 +310,4 @@ def test_import_stops_on_database_failure_and_replays_prior_commits(engine, clie
         event.remove(Task, 'before_insert', fail)
     assert len(snapshot(engine)['events']) == 1
     assert [r['outcome'] for r in import_bookings.import_lines(engine, StringIO(data))] == ['duplicate', 'applied']
+
