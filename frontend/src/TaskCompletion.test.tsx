@@ -15,6 +15,7 @@ function setup(status: RoomStatus = 'occupied') {
   ];
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input, options) => {
     const path = String(input);
+    if (path === '/api/hotel-date') return response({ local_date: '2026-12-13', timezone: 'Asia/Kolkata' });
     if (options?.method === 'POST') {
       tasks[0].status = 'completed';
       return response(tasks[0]);

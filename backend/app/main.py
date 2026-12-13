@@ -3,17 +3,19 @@ from datetime import datetime, timezone
 import logging
 import os
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from .cleaning import apply_checkout, cleaning_task
 from .database import application_engine, initialize_database
 from .models import GuestRequest, Note, Room, Task
 from . import guest_requests
 from .schemas import GuestRequestCreate, GuestReceipt, NoteResponse, RoomNotesResponse, ReviewRequestResponse
+from .schemas import HotelDateResponse
 from .schemas import CLEANERS, CleanerAssignment, RoomResponse, TaskCreate, TaskResponse
 
 logger = logging.getLogger(__name__)
@@ -57,6 +59,14 @@ def create_app(engine=None):
         return JSONResponse(status_code=503, content={
             "detail": "Database unavailable. Please retry."
         })
+
+    @app.get("/hotel-date", response_model=HotelDateResponse)
+    def hotel_date(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return HotelDateResponse(
+            local_date=guest_requests.hotel_today(),
+            timezone=str(guest_requests.hotel_timezone()),
+        )
 
     @app.get("/rooms", response_model=list[RoomResponse])
     def list_rooms(session: Session = Depends(get_session)):
@@ -128,22 +138,11 @@ def create_app(engine=None):
             )
         return room
 
-    def cleaning_task(session: Session, number: int):
-        # Call only after locking the room, so concurrent actions serialize.
-        task = session.scalar(select(Task).where(
-            Task.room_number == number, Task.kind == "cleaning", Task.status == "pending"
-        ))
-        if task is None:
-            task = Task(room_number=number, description="Clean room", kind="cleaning")
-            session.add(task)
-        return task
-
     @app.post("/rooms/{number}/checkout", response_model=RoomResponse)
     def checkout(number: int, session: Session = Depends(get_session)):
         with session.begin():
             room = locked_room(session, number, "occupied")
-            cleaning_task(session, number)
-            room.status = "dirty"
+            apply_checkout(session, room)
             session.flush()
             result = RoomResponse.model_validate(room)
         return result

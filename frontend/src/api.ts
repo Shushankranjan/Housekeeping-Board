@@ -2,7 +2,12 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
 export type RoomStatus = 'occupied' | 'dirty' | 'ready';
-export type Room = { number: number; status: RoomStatus };
+export type Room = { number: number; status: RoomStatus; expected_arrival_date?: string | null };
+export type HotelDate = { local_date: string; timezone: string };
+
+export function getHotelDate(signal: AbortSignal) {
+  return get<HotelDate>('/hotel-date', signal);
+}
 export type Task = {
   id: number;
   room_number: number;

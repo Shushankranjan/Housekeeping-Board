@@ -8,6 +8,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/guest');
   fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) =>
+    input === '/api/hotel-date' ? Promise.resolve(response({ local_date: '2026-12-12', timezone: 'Asia/Kolkata' })) :
     input === '/api/guest-requests/review' ? Promise.resolve(response([])) : fetchMock(input, options));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState({}, '', '/'); });

@@ -1,3 +1,5 @@
+> Optional Phase A: **Awaiting verification**. See [PHASEA.md](../PHASEA.md) for booking import commands, confirmed rules and isolated PostgreSQL acceptance checks.
+
 > Current status: Phase 5 **Awaiting verification**. See [PHASE5.md](../PHASE5.md) for current commands and acceptance steps; [PHASE4.md](../PHASE4.md) records actual Phase 4 results and deferred manual evidence. The material below is historical.
 
 # Room and task API

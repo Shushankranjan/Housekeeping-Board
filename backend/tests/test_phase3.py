@@ -19,9 +19,10 @@ def test_checkout_assignment_clean_and_restart(client, engine):
     # PRD 3.1–3.3, 3.extra2; ordinary requests must remain pending.
     towel = client.post('/tasks', json={'room_number': 101, 'description': 'Bring towels'}).json()
     assert client.get('/cleaners').json() == ['Asha', 'Ben', 'Cara']
+    arrival = client.get('/rooms/101').json()['expected_arrival_date']
     checkout = client.post('/rooms/101/checkout')
     assert checkout.status_code == 200
-    assert checkout.json() == {'number': 101, 'status': 'dirty'}
+    assert checkout.json() == {'number': 101, 'status': 'dirty', 'expected_arrival_date': arrival}
     tasks = room_tasks(client, 101)
     cleaning = next(task for task in tasks if task['kind'] == 'cleaning')
     assert cleaning['status'] == 'pending'

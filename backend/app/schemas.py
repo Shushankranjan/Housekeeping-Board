@@ -9,6 +9,12 @@ class RoomResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     number: int
     status: Literal["occupied", "dirty", "ready"]
+    expected_arrival_date: date | None
+
+
+class HotelDateResponse(BaseModel):
+    local_date: date
+    timezone: str
 
 
 class TaskCreate(BaseModel):

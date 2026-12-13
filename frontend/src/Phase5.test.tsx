@@ -12,6 +12,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/');
   fetchMock = vi.fn<typeof fetch>();
   fetchMock.mockImplementation(async (input) => {
+    if (input === '/api/hotel-date') return response({ local_date: '2026-12-13', timezone: 'Asia/Kolkata' });
     if (input === '/api/guest-requests/review') return response(originals);
     if (input === '/api/rooms') return response([{ number: 103, status: 'occupied' }]);
     if (input === '/api/tasks') return response([]);

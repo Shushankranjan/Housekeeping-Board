@@ -8,6 +8,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/');
   fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const path = String(input);
+    if (path === '/api/hotel-date') return response({ local_date: '2026-12-13', timezone: 'Asia/Kolkata' });
     if (path === '/api/rooms') return response([{ number: 105, status: 'dirty' }]);
     if (path === '/api/rooms/105') return response({ number: 105, status: 'dirty' });
     if (path === '/api/tasks' || path === '/api/guest-requests/review') return response([]);

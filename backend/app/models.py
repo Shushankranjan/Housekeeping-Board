@@ -16,6 +16,23 @@ class Room(Base):
 
     number: Mapped[int] = mapped_column(Integer, primary_key=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
+    expected_arrival_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    latest_booking_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BookingEvent(Base):
+    __tablename__ = "booking_events"
+    __table_args__ = (
+        CheckConstraint("length(trim(event_id)) > 0", name="booking_event_id"),
+        CheckConstraint("type IN ('checkin', 'checkout')", name="booking_event_type"),
+        CheckConstraint("outcome IN ('applied', 'stale', 'ignored')", name="booking_event_outcome"),
+    )
+
+    event_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    room_number: Mapped[int] = mapped_column(ForeignKey("rooms.number"), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
 
 
 class Task(Base):

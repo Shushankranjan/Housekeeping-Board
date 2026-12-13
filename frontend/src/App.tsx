@@ -3,7 +3,7 @@ import StaffReview from './StaffReview';
 import GuestRequest from './GuestRequest';
 import RoomNotes from './RoomNotes';
 import { useEffect, useRef, useState } from 'react';
-import { completeTask, getCleaners, getRoomDetails, getRooms, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
+import { completeTask, getCleaners, getRoomDetails, getRooms, getHotelDate, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
 
 const statuses: RoomStatus[] = ['occupied', 'dirty', 'ready'];
 const labels: Record<RoomStatus, string> = {
@@ -163,13 +163,14 @@ export default function App() {
 
 function StaffBoard() {
   const [attempt, setAttempt] = useState(0);
-  const [board, setBoard] = useState<LoadState<Room[]>>({ status: 'loading' });
+  const [board, setBoard] = useState<LoadState<{ rooms: Room[]; localDate: string }>>({ status: 'loading' });
   const [selected, setSelected] = useState<number | null>(null);
   const roomButtons = useRef(new Map<number, HTMLButtonElement>());
 
   function updateRoom(room: Room) {
     setBoard((current) => current.status === 'loaded' ? {
-      status: 'loaded', data: current.data.map((item) => item.number === room.number ? room : item),
+      status: 'loaded', data: { ...current.data,
+        rooms: current.data.rooms.map((item) => item.number === room.number ? room : item) },
     } : current);
   }
 
@@ -177,8 +178,9 @@ function StaffBoard() {
     const controller = new AbortController();
     let active = true;
     setBoard({ status: 'loading' });
-    getRooms(controller.signal).then(
-      (data) => { if (active) setBoard({ status: 'loaded', data }); },
+    Promise.all([getRooms(controller.signal), getHotelDate(controller.signal)]).then(
+      ([rooms, hotelDate]) => { if (active) setBoard({ status: 'loaded',
+        data: { rooms, localDate: hotelDate.local_date } }); },
       () => { if (active) setBoard({ status: 'error' }); },
     );
     return () => { active = false; controller.abort(); };
@@ -207,10 +209,11 @@ function StaffBoard() {
       {board.status === 'error' && <LoadError message="Could not load rooms. Please retry."
         retry={() => setAttempt((value) => value + 1)} />}
       {board.status === 'loaded' && <>
-        {board.data.length === 0 && <p className="notice">No rooms found.</p>}
+        {board.data.rooms.length === 0 && <p className="notice">No rooms found.</p>}
         <div className="groups">{statuses.map((status) => {
-          const rooms = board.data.filter((room) => room.status === status)
-            .sort((a, b) => a.number - b.number);
+          const rooms = board.data.rooms.filter((room) => room.status === status)
+            .sort((a, b) => Number(b.expected_arrival_date === board.data.localDate)
+              - Number(a.expected_arrival_date === board.data.localDate) || a.number - b.number);
           return <section key={status} className={'group group-' + status} aria-labelledby={'group-' + status}>
             <h2 id={'group-' + status}><span className="status-dot" aria-hidden="true" />{labels[status]} <span className="count">{rooms.length}</span></h2>
             {rooms.length === 0 ? <p className="empty-state">No {status} rooms.</p> :
