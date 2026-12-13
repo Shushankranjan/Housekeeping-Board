@@ -3,7 +3,7 @@ import StaffReview from './StaffReview';
 import GuestRequest from './GuestRequest';
 import RoomNotes from './RoomNotes';
 import { useEffect, useRef, useState } from 'react';
-import { getCleaners, getRoomDetails, getRooms, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
+import { completeTask, getCleaners, getRoomDetails, getRooms, saveRoomAction, type Room, type RoomStatus, type Task } from './api';
 
 const statuses: RoomStatus[] = ['occupied', 'dirty', 'ready'];
 const labels: Record<RoomStatus, string> = {
@@ -67,14 +67,19 @@ function RoomDetails({ number, close, changed }: {
     return () => { active.current = false; };
   }, []);
 
-  async function save(action: 'checkout' | 'clean' | 'cleaner', cleaner?: string) {
+  async function save(action: 'checkout' | 'clean' | 'cleaner' | 'complete', cleaner?: string, taskId?: number) {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
     setActionError(null);
     let saved = false;
     try {
-      await saveRoomAction(number, action, cleaner);
+      if (action === 'complete') {
+        if (taskId === undefined) return;
+        await completeTask(number, taskId);
+      } else {
+        await saveRoomAction(number, action, cleaner);
+      }
       saved = true;
       const data = await getRoomDetails(number, new AbortController().signal);
       changed(data.room);
@@ -142,6 +147,9 @@ function RoomDetails({ number, close, changed }: {
         <ul className="task-list">{state.data.tasks.map((task) => <li key={task.id}>
           <p className="task-description">{task.description}</p>
           <span className={'task-status ' + task.status}>{task.status === 'pending' ? 'Pending' : 'Completed'}</span>
+          {task.kind === 'request' && task.status === 'pending' && state.data.room.status !== 'ready' &&
+            <button type="button" className="task-complete" disabled={saving || actionError !== null}
+              onClick={() => void save('complete', undefined, task.id)}><Icon name="check" />Complete task</button>}
           {task.kind === 'cleaning' && <p className="muted">Cleaner: {task.cleaner ?? 'Unassigned'}</p>}
         </li>)}</ul>}
       </section>

@@ -38,8 +38,8 @@ def test_failure_paths_discoverable_after_restart(client, engine, monkeypatch, p
         if path == "unreadable":
             return "unreadable"
         if path == "invalid":
-            return json.dumps({"certain": True, "items": [{"kind": "task"}]})
-        return json.dumps({"certain": False, "items": [task_item()] if path == "mixed" else []})
+            return json.dumps({"target_rooms": [], "certain": True, "items": [{"kind": "task"}]})
+        return json.dumps({"target_rooms": [], "certain": False, "items": [task_item()] if path == "mixed" else []})
     monkeypatch.setattr(guest_requests, "call_gemini", generate)
     result = client.post("/guest-requests", json={"room_number": 103, "message": message})
     assert result.status_code == 201
@@ -78,7 +78,7 @@ def test_interrupted_processing_visible_while_model_pending_and_after_restart(cl
 
 def test_item_write_failure_remains_discoverable_without_partial_items(client, engine, monkeypatch):
     monkeypatch.setattr(guest_requests, "call_gemini", lambda message: json.dumps({
-        "certain": True, "items": [task_item(), dict(task_item(), kind="note")],
+        "target_rooms": [], "certain": True, "items": [task_item(), dict(task_item(), kind="note")],
     }))
     def fail(mapper, connection, target):
         raise OperationalError("hidden", {}, Exception("private"))

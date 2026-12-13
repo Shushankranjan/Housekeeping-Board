@@ -67,6 +67,17 @@ it('disables form controls and submits once while waiting', async () => {
   await screen.findByRole('status');
 });
 
+it.each(['dirty', 'ready'])('rejects a request for a %s room without showing a receipt', async (status) => {
+  fetchMock.mockResolvedValue(response({ detail: `Room 103 must be occupied for this action; it is ${status}.` }, 409));
+  render(<App />);
+  fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  expect((await screen.findByRole('alert')).textContent).toBe('Guest requests are only available for occupied rooms.');
+  expect(screen.queryByRole('region', { name: 'Request confirmation' })).toBeNull();
+  expect((screen.getByLabelText('Your request') as HTMLTextAreaElement).value).toBe('Extra towels');
+  expect((screen.getByRole('button', { name: 'Send request' }) as HTMLButtonElement).disabled).toBe(false);
+});
+
 it('shows matching notes as plain text and retries a failed note load', async () => {
   window.history.replaceState({}, '', '/');
   let failed = true;
@@ -93,4 +104,30 @@ it('shows matching notes as plain text and retries a failed note load', async ()
   expect(detail.querySelector('script')).toBeNull();
   expect(within(detail).getByText('Applies on 2026-12-12')).toBeTruthy();
   expect(within(detail).getByText('Hotel date: 2026-12-12 (Asia/Kolkata)')).toBeTruthy();
+});
+
+
+it.each(['Bring towels to room 102', 'Towels for room 103 and water for room 102'])(
+  'shows the selected-room rejection without a receipt: %s', async (message) => {
+    fetchMock.mockResolvedValue(response({ detail: 'Requests can only be made for Room 103' }, 422));
+    render(<App />);
+    fill(message);
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Requests can only be made for Room 103');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Request confirmation' })).toBeNull();
+    expect((screen.getByLabelText('Your request') as HTMLTextAreaElement).value).toBe(message);
+    expect((screen.getByRole('button', { name: 'Send request' }) as HTMLButtonElement).disabled).toBe(false);
+  },
+);
+
+it('keeps arbitrary validation details out of the interface', async () => {
+  fetchMock.mockResolvedValue(response({ detail: 'private provider detail' }, 422));
+  render(<App />);
+  fill();
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+  const error = await screen.findByRole('alert');
+  expect(error.textContent).toContain('nonblank');
+  expect(error.textContent).not.toContain('private provider detail');
+  expect(screen.queryByRole('status')).toBeNull();
 });

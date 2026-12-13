@@ -57,6 +57,18 @@ export async function getRoomDetails(number: number, signal: AbortSignal) {
   return { room, tasks: tasks.filter((task) => task.room_number === number) };
 }
 
+export async function completeTask(number: number, id: number) {
+  let response: Response;
+  try {
+    response = await fetch(API_BASE_URL + '/rooms/' + number + '/tasks/' + id + '/complete', { method: 'POST' });
+  } catch {
+    throw new Error('Could not complete task. Reload details to confirm its status before trying again.');
+  }
+  if (response.status === 404) throw new Error('Room or task not found. Reload details.');
+  if (response.status === 409) throw new Error('This task can no longer be completed here. Reload details.');
+  if (!response.ok) throw new Error('Could not complete task. Reload details to confirm its status before trying again.');
+}
+
 export type RoomNotes = {
   local_date: string; timezone: string;
   notes: { id: number; room_number: number; description: string; applies_on: string | null }[];
@@ -79,7 +91,16 @@ export async function submitGuestRequest(room_number: number, message: string): 
     throw new Error('Could not confirm receipt. Your message may have been received; avoid sending it again immediately.');
   }
   if (response.status === 404) throw new Error('Room not found. Check your room number.');
-  if (response.status === 422) throw new Error('Enter a room number and a nonblank request.');
+  if (response.status === 409) throw new Error('Guest requests are only available for occupied rooms.');
+  if (response.status === 422) {
+    const roomError = 'Requests can only be made for Room ' + room_number;
+    // Display only this known backend error, never arbitrary server output.
+    const body: unknown = await response.json().catch(() => null);
+    if (body && typeof body === 'object' && 'detail' in body && body.detail === roomError) {
+      throw new Error(roomError);
+    }
+    throw new Error('Enter a room number and a nonblank request.');
+  }
   if (!response.ok) throw new Error('Could not confirm receipt. Please try again later.');
   try {
     return await response.json();

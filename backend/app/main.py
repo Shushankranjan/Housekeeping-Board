@@ -95,6 +95,29 @@ def create_app(engine=None):
     def list_cleaners():
         return list(CLEANERS)
 
+    @app.post("/rooms/{number}/tasks/{id}/complete", response_model=TaskResponse)
+    def complete_task(number: int, id: int, session: Session = Depends(get_session)):
+        with session.begin():
+            # Use the same room-first locking order as checkout and cleaning.
+            room = session.scalar(select(Room).where(Room.number == number).with_for_update())
+            if room is None:
+                raise HTTPException(404, f"Room {number} was not found.")
+            task = session.scalar(select(Task).where(
+                Task.id == id, Task.room_number == number,
+            ).with_for_update())
+            if task is None:
+                raise HTTPException(404, f"Task {id} was not found for room {number}.")
+            if room.status == "ready":
+                raise HTTPException(409, "Tasks cannot be completed in a ready room.")
+            if task.kind != "request":
+                raise HTTPException(409, "Use Mark room cleaned to complete a cleaning task.")
+            if task.status != "pending":
+                raise HTTPException(409, f"Task {id} is already completed.")
+            task.status = "completed"
+            session.flush()
+            result = TaskResponse.model_validate(task)
+        return result
+
     def locked_room(session: Session, number: int, expected: str):
         room = session.scalar(select(Room).where(Room.number == number).with_for_update())
         if room is None:
@@ -151,8 +174,7 @@ def create_app(engine=None):
     def submit_guest_request(body: GuestRequestCreate, request: Request,
                              session: Session = Depends(get_session)):
         with session.begin():
-            if session.get(Room, body.room_number) is None:
-                raise HTTPException(404, f"Room {body.room_number} was not found.")
+            locked_room(session, body.room_number, "occupied")
             original = GuestRequest(
                 room_number=body.room_number, message=body.message,
                 local_date=guest_requests.hotel_today(),
@@ -165,6 +187,8 @@ def create_app(engine=None):
         # The original is committed and no request transaction is held across Gemini.
         try:
             guest_requests.process_request(request.app.state.engine, receipt.id, body.message)
+        except guest_requests.RoomTargetMismatch:
+            raise HTTPException(422, f"Requests can only be made for Room {body.room_number}")
         except SQLAlchemyError:
             # The original remains 'processing' if item persistence fails. Phase 5
             # can discover it; never claim the saved original was lost or retry it.

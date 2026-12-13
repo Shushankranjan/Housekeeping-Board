@@ -69,8 +69,8 @@ def test_cross_origin_workflow_and_guest_paths_survive_restart(engine, monkeypat
     def generate(message):
         calls.append(message)
         if message == "Can you bring the usual?":
-            return json.dumps({"certain": False, "items": []})
-        return json.dumps({"certain": True, "items": [
+            return json.dumps({"target_rooms": [], "certain": False, "items": []})
+        return json.dumps({"target_rooms": [], "certain": True, "items": [
             {"kind": "task", "description": "Bring extra towels", "quantity": None,
              "timing": None, "applies_today": False},
             {"kind": "note", "description": "Skip cleaning today", "quantity": None,

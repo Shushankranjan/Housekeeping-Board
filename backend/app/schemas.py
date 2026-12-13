@@ -73,9 +73,25 @@ class InterpretedItem(BaseModel):
         return value
 
 
+class TargetRoom(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    room_number: int = Field(description="A room explicitly targeted by the request, never a quantity or time.")
+    evidence: str = Field(min_length=1, description="Verbatim message excerpt establishing this room as a destination.")
+
+    @field_validator("evidence")
+    @classmethod
+    def nonblank_evidence(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Room evidence must not be blank.")
+        return value
+
+
 class Interpretation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     certain: bool
+    target_rooms: list[TargetRoom] = Field(
+        description="Every explicitly requested room destination; empty if the message omits a destination."
+    )
     items: list[InterpretedItem]
 
 

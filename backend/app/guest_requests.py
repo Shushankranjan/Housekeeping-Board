@@ -11,6 +11,10 @@ from .models import GuestRequest, Note, Task
 from .schemas import Interpretation
 
 
+class RoomTargetMismatch(Exception):
+    """A validated interpretation explicitly targets a different room."""
+
+
 def hotel_timezone() -> ZoneInfo:
     return ZoneInfo(os.environ.get("HOTEL_TIMEZONE", "Asia/Kolkata"))
 
@@ -34,7 +38,16 @@ def call_gemini(message: str) -> str:
         "or null when not explicitly stated. Extra towels has quantity=null. "
         "applies_today is true only for an explicit today instruction. "
         "Skip cleaning today is a note with timing=today and applies_today=true. "
-        "It never marks a room cleaned. Do not include room numbers or IDs."
+        "It never marks a room cleaned. Do not include room numbers or IDs in items. "
+        "Separately, target_rooms must list every room explicitly targeted by any "
+        "part of the message, even if another part is unclear. Understand destinations "
+        "from the meaning of the whole message; the word room need not be present. "
+        "For each destination return its integer room_number and evidence copied "
+        "verbatim from the message that establishes that destination. Quantities, "
+        "times, dates and other numbers are not room destinations. Do not infer a "
+        "destination when none is stated: use target_rooms=[]. Mere mentions of "
+        "other rooms are not destinations. If the destination or any requested "
+        "action is ambiguous, set certain=false and items=[]."
     )
     # Fixed provider host; the API key is sent in a header, never in the URL.
     with httpx.Client(timeout=httpx.Timeout(30.0, connect=5.0)) as client:
@@ -60,8 +73,9 @@ def call_gemini(message: str) -> str:
 
 def validate_interpretation(raw: str, message: str) -> Interpretation:
     result = Interpretation.model_validate_json(raw)
-    if not result.certain or not result.items:
-        raise ValueError("Request needs review.")
+    for target in result.target_rooms:
+        if target.evidence not in message:
+            raise ValueError("Room destination has no supporting excerpt.")
     for item in result.items:
         for excerpt in (item.quantity, item.timing):
             if excerpt is not None and excerpt.casefold() not in message.casefold():
@@ -91,14 +105,26 @@ def process_request(engine, request_id: int, message: str):
         return
     with Session(engine) as session, session.begin():
         original = session.get(GuestRequest, request_id)
-        for item in interpretation.items:
-            description = item_description(item)
-            if item.kind == "task":
-                session.add(Task(room_number=original.room_number, description=description, kind="request"))
-            else:
-                session.add(Note(
-                    request_id=original.id, room_number=original.room_number,
-                    description=description,
-                    applies_on=original.local_date if item.applies_today else None,
-                ))
-        original.status = "processed"
+        conflict = any(target.room_number != original.room_number
+                       for target in interpretation.target_rooms)
+        if conflict:
+            # This newly submitted message is rejected as a whole. No items have
+            # been written; do not leave it in the staff queue as an accepted request.
+            session.delete(original)
+        elif not interpretation.certain or not interpretation.items:
+            original.status = "review"
+        else:
+            for item in interpretation.items:
+                description = item_description(item)
+                if item.kind == "task":
+                    session.add(Task(room_number=original.room_number, description=description, kind="request"))
+                else:
+                    session.add(Note(
+                        request_id=original.id, room_number=original.room_number,
+                        description=description,
+                        applies_on=original.local_date if item.applies_today else None,
+                    ))
+            original.status = "processed"
+    # Raise after the rejection transaction commits, so deletion is not rolled back.
+    if conflict:
+        raise RoomTargetMismatch()
