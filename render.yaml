@@ -44,3 +44,6 @@ services:
       - type: rewrite
         source: /guest
         destination: /index.html
+      - type: rewrite
+        source: /review
+        destination: /index.html
