@@ -184,7 +184,8 @@ function RoomDetails({ number, close, changed }: {
 }
 
 export default function App() {
-  return window.location.pathname === "/guest" ? <GuestRequest /> : <StaffBoard />;
+  return window.location.pathname === "/guest" ? <GuestRequest />
+    : window.location.pathname === "/review" ? <StaffReview page /> : <StaffBoard />;
 }
 
 function StaffBoard() {

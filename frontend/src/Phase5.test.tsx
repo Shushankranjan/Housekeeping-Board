@@ -25,12 +25,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it('opens the board indicator to full original text and rooms, separately from tasks and notes', async () => {
   const view = render(<App />);
-  const summary = await screen.findByText('Guest requests for review (2)');
-  expect(summary.tagName).toBe('SUMMARY');
-  const details = summary.closest('details')!;
-  expect(details.open).toBe(false);
-  fireEvent.click(summary);
-  expect(details.open).toBe(true);
+  const link = await screen.findByRole('link', { name: 'Guest requests for review (2)' });
+  expect(link.getAttribute('href')).toBe('/review');
+  expect(screen.queryByText(originals[0].message)).toBeNull();
+  view.unmount();
+  window.history.pushState({}, '', '/review');
+  const page = render(<App />);
+  await screen.findByText('Needs review');
+  expect(screen.getByRole('link', { name: 'Back to board' }).getAttribute('href')).toBe('/');
   const review = screen.getByRole('region', { name: 'Guest requests for review' });
   expect(within(review).getByRole('heading', { name: 'Room 103' })).toBeTruthy();
   expect(within(review).getByRole('heading', { name: 'Room 101' })).toBeTruthy();
@@ -40,15 +42,15 @@ it('opens the board indicator to full original text and rooms, separately from t
   expect(within(review).getByText('Needs review')).toBeTruthy();
   expect(within(review).getByText('Processing not confirmed')).toBeTruthy();
   expect(review.querySelector('button')).toBeNull();
+  page.unmount();
+  window.history.replaceState({}, '', '/');
+  render(<App />);
   fireEvent.click(await screen.findByRole('button', { name: 'Room 103, Occupied' }));
   const room = screen.getByRole('region', { name: 'Room 103' });
   await within(room).findByText('No tasks for this room.');
   await within(room).findByText('No active notes for this room.');
   expect(room.textContent).not.toContain('the usual');
-  view.unmount();
-  render(<App />);
-  await screen.findByText('Guest requests for review (2)');
-  expect(fetchMock.mock.calls.filter(([path]) => path === '/api/guest-requests/review')).toHaveLength(2);
+  expect(fetchMock.mock.calls.filter(([path]) => path === '/api/guest-requests/review')).toHaveLength(3);
   expect(fetchMock.mock.calls.every(([, options]) => !options?.method)).toBe(true);
 });
 
@@ -92,4 +94,16 @@ it('does not fetch staff review messages on the guest entry page', async () => {
   render(<App />);
   expect(screen.getByRole('heading', { name: 'Guest request' })).toBeTruthy();
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('shows an empty state and retries errors on the review page', async () => {
+  window.history.replaceState({}, '', '/review');
+  let failed = true;
+  fetchMock.mockImplementation(async () => failed ? response({}, 503) : response([]));
+  render(<App />);
+  const error = await screen.findByRole('alert');
+  failed = false;
+  fireEvent.click(within(error).getByRole('button', { name: 'Retry review requests' }));
+  await screen.findByText('No guest requests for review.');
+  expect(screen.queryByRole('alert')).toBeNull();
 });

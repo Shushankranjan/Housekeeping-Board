@@ -127,10 +127,8 @@ select { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 
 .error { border-color: #e8b4b4; background: #fef2f2; }
 .loading-text { color: var(--muted); margin: 0; padding-block: var(--space-2); }
 .staff-review { margin-bottom: var(--space-4); min-width: 0; padding: var(--space-3) var(--space-4); box-shadow: var(--shadow); }
-.staff-review summary { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; min-height: 44px; padding: var(--space-2); margin: -4px -8px; border-radius: 6px; color: #6b21a8; background: #faf5ff; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; list-style: none; transition: background-color 160ms ease; }
-.staff-review summary::-webkit-details-marker { display: none; }
-.staff-review summary > .icon:last-child { margin-left: auto; transition: transform 160ms ease; }
-.staff-review details[open] summary > .icon:last-child { transform: rotate(90deg); }
+.staff-review .review-link { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; min-height: 44px; padding: var(--space-2); margin: -4px -8px; border-radius: 6px; color: #6b21a8; background: #faf5ff; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; list-style: none; transition: background-color 160ms ease; }
+.staff-review .review-link > .icon:last-child { margin-left: auto; transition: transform 160ms ease; }
 .review-content { padding-top: var(--space-4); }
 .review-content > .muted { font-size: .875rem; }
 .review-list { display: grid; gap: var(--space-2); }
@@ -170,7 +168,7 @@ select { width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 
   button.button-primary:hover:not(:disabled) { background: #1e43a7; border-color: #1e43a7; }
   .room-button:hover:not(:disabled) { background: white; border-color: var(--status); box-shadow: 0 2px 5px rgb(23 32 51 / 8%); }
   .room-button[aria-pressed="true"]:hover { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-  .staff-review summary:hover { background: #f3e8ff; }
+  .staff-review .review-link:hover { background: #f3e8ff; }
 }
 /* Active feedback follows hover rules so a pressed pointer control stays distinct. */
 button:active:not(:disabled), .button-link:active { background: #e8edf5; border-color: #6f7f96; }
@@ -215,7 +213,7 @@ button.button-primary:active:not(:disabled) { background: #193995; border-color:
   .staff-shell .page-header .button-link > .icon:last-child { margin-left: auto; }
   .staff-shell .notice { background: #252a30; }
   .staff-shell .staff-review { padding: 0; margin-bottom: 24px; }
-  .staff-shell .staff-review summary, .staff-shell .review-empty-mobile { min-height: 52px; padding: 12px; margin: 0; color: var(--text); background: #252a30; font-size: .95rem; }
+  .staff-shell .staff-review .review-link, .staff-shell .review-empty-mobile { min-height: 52px; padding: 12px; margin: 0; color: var(--text); background: #252a30; font-size: .95rem; }
   .staff-shell .review-empty { display: none; }
   .staff-shell .review-empty-mobile { display: flex; align-items: center; justify-content: space-between; }
   .staff-shell .review-content { padding: 16px; }
@@ -310,3 +308,15 @@ button.button-primary:active:not(:disabled) { background: #193995; border-color:
   }
   .staff-shell .room-button[aria-pressed="true"]:hover { border-color: #83c8f7; }
 }
+
+.review-link { text-decoration: none; }
+.review-page { max-width: 56rem; }
+.review-page h1 { margin: var(--space-4) 0; }
+.review-page .back { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; color: inherit; }
+
+@media (max-width: 47.999rem) {
+  .staff-shell.review-page .review-empty { display: block; padding: 16px; }
+  .staff-shell.review-page .review-error { padding: 16px; }
+}
+
+/* Colours, fonts and card styling live in theme.css (loaded after this file). */

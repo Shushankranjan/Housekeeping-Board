@@ -1,0 +1,140 @@
+/* Visual theme only. Loaded after styles.css and overrides its layout-era colours.
+   Soft grey surfaces, near-black ink, one lime accent, large radii, pill controls. */
+:root {
+  font-family: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  --bg: #eceeea;
+  --surface: #e4e7e2;
+  --surface-2: #ffffff;
+  --text: #17181a;
+  --muted: #565c58;
+  --border: #d3d8d2;
+  --ink: #1b1c1e;
+  --ink-2: #2c2d30;
+  --on-ink: #f4f6f2;
+  --accent: #eef98f;
+  --accent-strong: #e1ee6c;
+  --primary: var(--ink);
+  --focus: #1b1c1e;
+  --error-text: #8f1d1d;
+  --error-bg: #fdecea;
+  --error-border: #e3aaa6;
+  --radius-card: 28px;
+  --radius-inner: 20px;
+  --shadow: none;
+  color: var(--text);
+  background: var(--bg);
+}
+body, body:has(.staff-shell), body:has(.guest-shell) { background: var(--bg); color: var(--text); }
+h1, h2, h3 { letter-spacing: -.02em; }
+h1 { font-size: 1.875rem; font-weight: 400; line-height: 1.1; letter-spacing: -.035em; }
+.room-number, .detail-title { font-weight: 400; letter-spacing: -.04em; }
+a { color: var(--ink); text-decoration-color: #9aa19b; text-underline-offset: 3px; }
+:where(button, a, input, textarea, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* Controls */
+button, .button-link { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 999px; font-weight: 500; }
+.button-primary, .guest-shell .button-primary, .page-header .button-link { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+.button-quiet { background: transparent; border-color: transparent; color: var(--muted); }
+select, .guest-form input, .guest-form textarea { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 16px; }
+.task-complete input { accent-color: var(--ink); }
+.app-mark, .guest-shell .app-mark { background: var(--surface-2); border-color: var(--border); color: var(--ink); border-radius: 50%; }
+.eyebrow, .muted, .note-date, .field-hint, .empty-state, .loading-text { color: var(--muted); }
+
+/* Cards */
+.details, .guest-form, .guest-confirmation, .notice { background: var(--surface); border: 1px solid transparent; border-radius: var(--radius-card); box-shadow: none; }
+.notice { border-radius: var(--radius-inner); }
+.detail-placeholder { border: 1.5px dashed #aab1ab; border-radius: var(--radius-card); background: transparent; }
+.detail-section, .task-list li { border-color: var(--border); }
+.note-list { border-left-color: var(--ink); }
+.count { background: var(--surface-2); border: 0; border-radius: 999px; color: var(--text); }
+.guest-confirmation { border-top: 1px solid transparent; }
+.confirmation-mark { color: var(--accent); background: var(--ink); }
+.review-empty > .icon { color: var(--ink); }
+.staff-review .review-link { background: var(--surface-2); color: var(--text); border-radius: 999px; }
+.review-status { color: var(--text); font-weight: 600; }
+.review-list li, .review-list li:first-child, .review-list li:last-child { background: var(--surface-2); border-color: var(--border); border-radius: var(--radius-inner); }
+
+/* Status chips: dirty needs action, so it gets the accent. */
+.status-label, .task-status { border-radius: 999px; padding: 4px 12px; }
+.status-label.occupied { color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
+.status-label.dirty, .task-status.pending { color: var(--ink); background: var(--accent); }
+.status-label.ready, .task-status.completed { color: var(--accent); background: var(--ink); }
+
+/* Room groups: occupied = soft grey, dirty = accent, ready = ink. */
+.group { padding: var(--space-4); border: 0; border-radius: var(--radius-card); }
+.group h2 { color: var(--g-text); }
+.group h2 > .status-dot, .card-status .status-dot { color: var(--g-dot); }
+.group-occupied { --g-bg: var(--surface); --g-text: var(--text); --g-dot: var(--ink); --card: var(--surface-2); --card-text: var(--text); --card-hover: #f6f7f4; --ring: var(--ink); border-top: 0; }
+.group-dirty { --g-bg: var(--accent); --g-text: var(--ink); --g-dot: var(--ink); --card: var(--surface-2); --card-text: var(--ink); --card-hover: #fbfdea; --ring: var(--ink); border-top: 0; }
+.group-ready { --g-bg: var(--ink); --g-text: var(--on-ink); --g-dot: var(--accent); --card: var(--ink-2); --card-text: var(--on-ink); --card-hover: #38393d; --ring: var(--accent); border-top: 0; }
+.group { background: var(--g-bg); }
+.group-ready .count { background: var(--ink-2); color: var(--on-ink); }
+.group-dirty .count { background: var(--surface-2); color: var(--ink); }
+.group .empty-state { color: inherit; opacity: .8; }
+.room-button { background: var(--card); color: var(--card-text); border: 0; border-radius: var(--radius-inner); box-shadow: none; }
+.room-number { color: var(--card-text); }
+.card-status { color: var(--card-text); }
+.card-chevron { color: var(--card-text); opacity: .7; }
+.room-button[aria-pressed="true"] { background: var(--card); border: 0; box-shadow: inset 0 0 0 2px var(--ring); }
+.group-ready .room-button[aria-pressed="true"] { background: var(--card-hover); }
+
+@media (hover: hover) {
+  button:hover:not(:disabled), .button-link:hover { background: #f4f6f2; border-color: #b9c0b9; }
+  button.button-primary:hover:not(:disabled), .page-header .button-link:hover, .guest-shell .button-primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+  .room-button:hover:not(:disabled) { background: var(--card-hover); border: 0; box-shadow: none; }
+  .room-button[aria-pressed="true"]:hover:not(:disabled) { background: var(--card-hover); box-shadow: inset 0 0 0 2px var(--ring); }
+  .staff-review .review-link:hover { background: #f4f6f2; }
+}
+button:active:not(:disabled), .button-link:active { background: #e4e7e2; border-color: #aab1ab; }
+button.button-primary:active:not(:disabled), .page-header .button-link:active, .guest-shell .button-primary:active:not(:disabled) { background: #000; border-color: #000; }
+.room-button:active:not(:disabled) { background: var(--card-hover); border: 0; }
+
+.error, .review-error { color: var(--error-text); }
+.error { background: var(--error-bg); border-color: var(--error-border); }
+
+@media (min-width: 48rem) {
+  h1 { font-size: 2.25rem; }
+  .details { padding: var(--space-8); }
+}
+
+/* Mobile: re-point the earlier hard-coded mobile colours at the same light theme. */
+@media (max-width: 47.999rem) {
+  body:has(.staff-shell), body:has(.guest-shell), .staff-shell .detail-slot:not(.is-empty), .staff-shell .room-details { background: var(--bg); }
+  .staff-shell, .guest-shell { --surface: #e4e7e2; --text: #17181a; --muted: #565c58; --border: #d3d8d2; --primary: var(--ink); --focus: #1b1c1e; color: var(--text); }
+  .staff-shell .page-header .button-link { color: var(--on-ink); background: var(--ink); border-color: var(--ink); }
+  .staff-shell .group { padding: var(--space-3); background: var(--g-bg); border: 0; border-radius: var(--radius-card); }
+  .staff-shell .group h2 { color: var(--g-text); }
+  .staff-shell .group-occupied .count, .staff-shell .group-dirty .count { background: var(--surface-2); color: var(--ink); }
+  .staff-shell .group-ready .count { background: var(--ink-2); color: var(--on-ink); }
+  .staff-shell .room-button, .staff-shell .room-button[aria-pressed="true"] { background: var(--card); border: 0; }
+  .staff-shell .room-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ring); }
+  .staff-shell .room-number, .staff-shell .card-status { color: var(--card-text); }
+  .staff-shell .card-chevron { color: var(--card-text); }
+  .staff-shell .notice, .staff-shell .arrival-detail { background: var(--surface); border-color: transparent; }
+  .staff-shell .arrival-detail { border-radius: var(--radius-inner); }
+  .staff-shell .staff-review .review-link, .staff-shell .review-empty-mobile { background: var(--surface-2); color: var(--text); border-radius: 999px; }
+  .staff-shell .review-status { color: var(--text); }
+  .staff-shell .review-list li { background: var(--surface-2); border-color: var(--border); }
+  .staff-shell .clean-action { background: var(--bg); border-top: 1px solid var(--border); }
+  .staff-shell .clean-action .button-primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+  .staff-shell select, .staff-shell button:not(.button-primary), .staff-shell .notice button { background-color: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .staff-shell .back { background: transparent !important; border-color: transparent !important; color: var(--text); }
+  .staff-shell .status-label.occupied { color: var(--text); background: var(--surface-2); }
+  .staff-shell .status-label.dirty, .staff-shell .task-status.pending { color: var(--ink); background: var(--accent); }
+  .staff-shell .status-label.ready, .staff-shell .task-status.completed { color: var(--accent); background: var(--ink); }
+  .staff-shell .error { color: var(--error-text); border-color: var(--error-border); background: var(--error-bg); }
+  .guest-shell .guest-form, .guest-shell .guest-confirmation { background: var(--surface); }
+  .guest-shell .guest-form input, .guest-shell .guest-form textarea { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .guest-shell .error { color: var(--error-text); border-color: var(--error-border); background: var(--error-bg); }
+  .guest-shell .guest-confirmation { border-top-color: transparent; }
+  .guest-shell .confirmation-mark { color: var(--accent); background: var(--ink); }
+  .guest-shell .app-mark { background: var(--surface-2); color: var(--ink); }
+}
+@media (max-width: 47.999rem) and (hover: hover) {
+  .staff-shell .room-button:hover:not(:disabled) { background: var(--card-hover); border: 0; }
+  .staff-shell .room-button[aria-pressed="true"]:hover { background: var(--card-hover); }
+}
+@media (forced-colors: active) {
+  .group-occupied, .group-dirty, .group-ready, .room-button, .status-label, .task-status { border: 1px solid CanvasText; }
+}
