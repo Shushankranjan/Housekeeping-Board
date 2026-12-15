@@ -59,25 +59,24 @@ select, .guest-form input, .guest-form textarea { background: var(--surface-2); 
 .status-label, .task-status { border-radius: 999px; padding: 4px 12px; }
 .status-label.occupied { color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); }
 .status-label.dirty, .task-status.pending { color: var(--ink); background: var(--accent); }
-.status-label.ready, .task-status.completed { color: var(--accent); background: var(--ink); }
+.status-label.ready, .task-status.completed { color: var(--ink); background: var(--accent); }
 
-/* Room groups: occupied = soft grey, dirty = accent, ready = ink. */
+/* Room groups: occupied = soft grey, dirty = accent, ready = olive green. */
 .group { padding: var(--space-4); border: 0; border-radius: var(--radius-card); }
-.group h2 { color: var(--g-text); }
+.group h2 { color: var(--g-text); font-size: 1.25rem; }
+.group .count { font-size: 1.0625rem; min-width: 28px; }
 .group h2 > .status-dot, .card-status .status-dot { color: var(--g-dot); }
 .group-occupied { --g-bg: var(--surface); --g-text: var(--text); --g-dot: var(--ink); --card: var(--surface-2); --card-text: var(--text); --card-hover: #f6f7f4; --ring: var(--ink); border-top: 0; }
 .group-dirty { --g-bg: var(--accent); --g-text: var(--ink); --g-dot: var(--ink); --card: var(--surface-2); --card-text: var(--ink); --card-hover: #fbfdea; --ring: var(--ink); border-top: 0; }
-.group-ready { --g-bg: var(--ink); --g-text: var(--on-ink); --g-dot: var(--accent); --card: var(--ink-2); --card-text: var(--on-ink); --card-hover: #38393d; --ring: var(--accent); border-top: 0; }
+.group-ready { --g-bg: #6b7a2e; --g-text: #fff; --g-dot: #fff; --card: var(--surface-2); --card-text: var(--ink); --card-hover: #fbfdea; --ring: var(--ink); border-top: 0; }
 .group { background: var(--g-bg); }
-.group-ready .count { background: var(--ink-2); color: var(--on-ink); }
-.group-dirty .count { background: var(--surface-2); color: var(--ink); }
+.group-dirty .count, .group-ready .count { background: var(--surface-2); color: var(--ink); }
 .group .empty-state { color: inherit; opacity: .8; }
 .room-button { background: var(--card); color: var(--card-text); border: 0; border-radius: var(--radius-inner); box-shadow: none; }
 .room-number { color: var(--card-text); }
 .card-status { color: var(--card-text); }
 .card-chevron { color: var(--card-text); opacity: .7; }
 .room-button[aria-pressed="true"] { background: var(--card); border: 0; box-shadow: inset 0 0 0 2px var(--ring); }
-.group-ready .room-button[aria-pressed="true"] { background: var(--card-hover); }
 
 @media (hover: hover) {
   button:hover:not(:disabled), .button-link:hover { background: #f4f6f2; border-color: #b9c0b9; }
@@ -105,8 +104,7 @@ button.button-primary:active:not(:disabled), .page-header .button-link:active, .
   .staff-shell .page-header .button-link { color: var(--on-ink); background: var(--ink); border-color: var(--ink); }
   .staff-shell .group { padding: var(--space-3); background: var(--g-bg); border: 0; border-radius: var(--radius-card); }
   .staff-shell .group h2 { color: var(--g-text); }
-  .staff-shell .group-occupied .count, .staff-shell .group-dirty .count { background: var(--surface-2); color: var(--ink); }
-  .staff-shell .group-ready .count { background: var(--ink-2); color: var(--on-ink); }
+  .staff-shell .group-occupied .count, .staff-shell .group-dirty .count, .staff-shell .group-ready .count { background: var(--surface-2); color: var(--ink); }
   .staff-shell .room-button, .staff-shell .room-button[aria-pressed="true"] { background: var(--card); border: 0; }
   .staff-shell .room-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ring); }
   .staff-shell .room-number, .staff-shell .card-status { color: var(--card-text); }
@@ -122,7 +120,7 @@ button.button-primary:active:not(:disabled), .page-header .button-link:active, .
   .staff-shell .back { background: transparent !important; border-color: transparent !important; color: var(--text); }
   .staff-shell .status-label.occupied { color: var(--text); background: var(--surface-2); }
   .staff-shell .status-label.dirty, .staff-shell .task-status.pending { color: var(--ink); background: var(--accent); }
-  .staff-shell .status-label.ready, .staff-shell .task-status.completed { color: var(--accent); background: var(--ink); }
+  .staff-shell .status-label.ready, .staff-shell .task-status.completed { color: var(--ink); background: var(--accent); }
   .staff-shell .error { color: var(--error-text); border-color: var(--error-border); background: var(--error-bg); }
   .guest-shell .guest-form, .guest-shell .guest-confirmation { background: var(--surface); }
   .guest-shell .guest-form input, .guest-shell .guest-form textarea { background: var(--surface-2); border-color: var(--border); color: var(--text); }
